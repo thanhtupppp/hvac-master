@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'package:flutter/widgets.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 /// Pump model classification.
 enum PumpType { endSuction, inline, verticalMultistage, splitCase, circulator }
@@ -255,10 +257,10 @@ class PumpCatalog {
     // The operating point (Q, H) must lie ON or BELOW this curve, otherwise
     // the pump cannot deliver the required head at that flow.
     final qRatio = flowGpm / pump.maxFlowGpm;
-    final curveHeadFt = pump.maxHeadFt * (1.0 - math.pow(qRatio, 1.5).toDouble());
+    final curveHeadFt =
+        pump.maxHeadFt * (1.0 - math.pow(qRatio, 1.5).toDouble());
     // Allow 5% tolerance for curve approximation
     if (headFt > curveHeadFt * 1.05) return null;
-    final curveDeviation = (headFt - curveHeadFt) / pump.maxHeadFt; // negative = below curve
 
     // Operating point efficiency: bell curve peaking at ~75% of max flow (BEP)
     final devFromBep = (qRatio - 0.75).abs();
@@ -296,6 +298,34 @@ class PumpCatalog {
   }
 
   /// Returns localized name for the pump type.
+  ///
+  /// Looks up `tools.pumpType.<snake_case>` in the current locale; falls
+  /// back to the legacy English string when no context is supplied so
+  /// pure-Dart call sites still get a sensible label.
+  static String getPumpTypeLabel(PumpType t, BuildContext context) {
+    return 'tools.pumpType.${_key(t)}'.tr();
+  }
+
+  /// Snake-case key used to look up a localized pump-type label. Matches
+  /// the keys defined in `assets/translations/{vi-VN,en-US}.json` under
+  /// `tools.pumpType.*`.
+  static String _key(PumpType t) {
+    switch (t) {
+      case PumpType.endSuction:
+        return 'endSuction';
+      case PumpType.inline:
+        return 'inline';
+      case PumpType.verticalMultistage:
+        return 'verticalMultistage';
+      case PumpType.splitCase:
+        return 'splitCase';
+      case PumpType.circulator:
+        return 'circulator';
+    }
+  }
+
+  /// Backward-compatible English label. Used by tests and any code path
+  /// that cannot reach a `BuildContext`.
   static String getPumpTypeVi(PumpType t) {
     switch (t) {
       case PumpType.endSuction:

@@ -44,7 +44,14 @@ class GuideListScreen extends ConsumerWidget {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          brandName != null ? '$categoryTitle $brandName' : categoryTitle,
+          brandName != null
+              ? 'guideList.titleWithBrand'.tr(
+                  namedArgs: {
+                    'category': categoryTitle,
+                    'brand': brandName!,
+                  },
+                )
+              : categoryTitle,
           style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
@@ -56,8 +63,8 @@ class GuideListScreen extends ConsumerWidget {
       body: articlesAsyncValue.when(
         data: (articles) {
           if (articles.isEmpty) {
-            return const Center(
-              child: Text('Không có tài liệu hoặc hướng dẫn nào.'),
+            return Center(
+              child: Text('guideList.empty'.tr()),
             );
           }
 
@@ -97,7 +104,9 @@ class GuideListScreen extends ConsumerWidget {
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   subtitle: Text(
-                    article.isPremium ? 'Nội dung VIP (Premium)' : 'Miễn phí',
+                    article.isPremium
+                        ? 'guideList.premiumContent'.tr()
+                        : 'guideList.free'.tr(),
                     style: TextStyle(
                       color: article.isPremium
                           ? Colors.amber[800]
@@ -127,7 +136,11 @@ class GuideListScreen extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Lỗi tải dữ liệu: $err')),
+        error: (err, stack) => Center(
+          child: Text(
+            'guideList.errorLoad'.tr(namedArgs: {'err': err.toString()}),
+          ),
+        ),
       ),
     );
   }

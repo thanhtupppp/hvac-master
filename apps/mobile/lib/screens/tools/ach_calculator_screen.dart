@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../../core/hvac/models/enums.dart';
 import '../../core/theme/app_colors.dart';
 
@@ -83,13 +84,13 @@ class _AchCalculatorScreenState extends State<AchCalculatorScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: const Text(
-          'Tính ACH',
+          'ach.title',
           style: TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
-        ),
+        ).tr(),
         centerTitle: true,
       ),
       body: ListView(
@@ -130,10 +131,10 @@ class _AchCalculatorScreenState extends State<AchCalculatorScreen> {
                   color: _calcFromAch ? AppColors.bgCard : Colors.transparent,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
-                  'Tính CFM từ ACH',
+                child: Text(
+                  'ach.modeFromAch'.tr(),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -154,10 +155,10 @@ class _AchCalculatorScreenState extends State<AchCalculatorScreen> {
                   color: !_calcFromAch ? AppColors.bgCard : Colors.transparent,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
-                  'Tính ACH từ CFM',
+                child: Text(
+                  'ach.modeFromCfm'.tr(),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -182,21 +183,21 @@ class _AchCalculatorScreenState extends State<AchCalculatorScreen> {
       child: Column(
         children: [
           _buildField(
-            'Chiều dài phòng',
+            'airflow.fieldRoomLength'.tr(),
             _lengthController,
             _dimUnit,
             onChanged: _recalculate,
           ),
           const SizedBox(height: 12),
           _buildField(
-            'Chiều rộng',
+            'airflow.fieldRoomWidth'.tr(),
             _widthController,
             _dimUnit,
             onChanged: _recalculate,
           ),
           const SizedBox(height: 12),
           _buildField(
-            'Chiều cao',
+            'airflow.fieldRoomHeight'.tr(),
             _heightController,
             _dimUnit,
             onChanged: _recalculate,
@@ -206,14 +207,14 @@ class _AchCalculatorScreenState extends State<AchCalculatorScreen> {
           const SizedBox(height: 12),
           if (_calcFromAch)
             _buildField(
-              'ACH mục tiêu',
+              'ach.fieldAchTarget'.tr(),
               _achController,
               'lần/giờ',
               onChanged: _recalculate,
             )
           else
             _buildField(
-              'Lưu lượng',
+              'airflow.fieldFlow'.tr(),
               _flowController,
               _flowUnit,
               onChanged: _recalculate,
@@ -282,15 +283,15 @@ class _AchCalculatorScreenState extends State<AchCalculatorScreen> {
   Widget _buildUnitToggle() {
     return Row(
       children: [
-        const Text(
-          'Hệ đơn vị:',
-          style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+        Text(
+          'calc.unitSystem'.tr(),
+          style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
         ),
         const SizedBox(width: 12),
         SegmentedButton<UnitSystem>(
-          segments: const [
-            ButtonSegment(value: UnitSystem.metric, label: Text('Metric')),
-            ButtonSegment(value: UnitSystem.imperial, label: Text('Imperial')),
+          segments: [
+            ButtonSegment(value: UnitSystem.metric, label: Text('calc.metric'.tr())),
+            ButtonSegment(value: UnitSystem.imperial, label: Text('calc.imperial'.tr())),
           ],
           selected: {_unit},
           onSelectionChanged: (s) => setState(() {
@@ -328,14 +329,14 @@ class _AchCalculatorScreenState extends State<AchCalculatorScreen> {
       child: Column(
         children: [
           _buildResultRow(
-            'Thể tích phòng',
+            'ach.resultRoomVolume'.tr(),
             '${displayVol.toStringAsFixed(1)} $volUnit',
           ),
           const SizedBox(height: 8),
-          _buildResultRow('ACH', '${ach.toStringAsFixed(1)} lần/giờ'),
+          _buildResultRow('ach.resultAch'.tr(), '${ach.toStringAsFixed(1)} lần/giờ'),
           const SizedBox(height: 8),
           _buildResultRow(
-            'Lưu lượng cần thiết',
+            'ach.resultFlowRequired'.tr(),
             '${displayFlow.toStringAsFixed(1)} $flowUnit',
           ),
         ],
@@ -365,11 +366,11 @@ class _AchCalculatorScreenState extends State<AchCalculatorScreen> {
 
   Widget _buildAchGuide() {
     final guides = [
-      ('Phòng ngủ', '4–6 ACH'),
-      ('Phòng khách', '4–8 ACH'),
-      ('Nhà bếp', '15–25 ACH'),
-      ('Phòng tắm', '8–12 ACH'),
-      ('Phòng server', '15–30 ACH'),
+      ('ach.guideBedroom'.tr(), '4–6 ACH'),
+      ('ach.guideLiving'.tr(), '4–8 ACH'),
+      ('ach.guideKitchen'.tr(), '15–25 ACH'),
+      ('ach.guideBathroom'.tr(), '8–12 ACH'),
+      ('ach.guideServer'.tr(), '15–30 ACH'),
     ];
     return Container(
       padding: const EdgeInsets.all(20),
@@ -381,9 +382,9 @@ class _AchCalculatorScreenState extends State<AchCalculatorScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'ACH THAM KHẢO THEO KHÔNG GIAN',
-            style: TextStyle(
+          Text(
+            'ach.guideTitle'.tr(),
+            style: const TextStyle(
               color: AppColors.textMuted,
               fontSize: 11,
               fontWeight: FontWeight.bold,

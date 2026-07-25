@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../providers/article_provider.dart';
@@ -35,9 +36,9 @@ class HistoryTab extends ConsumerWidget {
                     ),
                     onPressed: onBack,
                   ),
-                  const Text(
-                    'Lịch sử',
-                    style: TextStyle(
+                  Text(
+                    'history.title'.tr(),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
@@ -52,9 +53,9 @@ class HistoryTab extends ConsumerWidget {
                   onPressed: () {
                     ref.read(historyProvider.notifier).clearHistory();
                   },
-                  child: const Text(
-                    'Xóa tất cả',
-                    style: TextStyle(
+                  child: Text(
+                    'history.clearAll'.tr(),
+                    style: const TextStyle(
                       color: AppColors.accentPrimary,
                       fontWeight: FontWeight.bold,
                     ),
@@ -84,9 +85,9 @@ class HistoryTab extends ConsumerWidget {
                         color: AppColors.textMuted,
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'Bạn chưa xem mã lỗi nào gần đây',
-                        style: TextStyle(
+                      Text(
+                        'history.emptyTitle'.tr(),
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -101,7 +102,9 @@ class HistoryTab extends ConsumerWidget {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (err, stack) => Center(
                   child: Text(
-                    'Lỗi: $err',
+                    'error.genericWithDetail'.tr(
+                      namedArgs: {'err': err.toString()},
+                    ),
                     style: const TextStyle(color: Colors.red),
                   ),
                 ),
@@ -126,9 +129,9 @@ class HistoryTab extends ConsumerWidget {
                             color: AppColors.textMuted,
                           ),
                           const SizedBox(height: 16),
-                          const Text(
-                            'Bạn chưa xem mã lỗi nào gần đây',
-                            style: TextStyle(
+                          Text(
+                            'history.emptyTitle'.tr(),
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -227,9 +230,9 @@ class HistoryTab extends ConsumerWidget {
                                                           4,
                                                         ),
                                                   ),
-                                                  child: const Text(
-                                                    'VIP',
-                                                    style: TextStyle(
+                                                  child: Text(
+                                                    'home.vipBadge'.tr(),
+                                                    style: const TextStyle(
                                                       color: Colors.white,
                                                       fontSize: 9,
                                                       fontWeight:
@@ -242,7 +245,12 @@ class HistoryTab extends ConsumerWidget {
                                           ),
                                           const SizedBox(height: 4),
                                           Text(
-                                            'Hãng: ${article.brand.toUpperCase()}',
+                                            'home.brandLabel'.tr(
+                                              namedArgs: {
+                                                'brand':
+                                                    article.brand.toUpperCase(),
+                                              },
+                                            ),
                                             style: TextStyle(
                                               color: Colors.grey[400],
                                               fontSize: 12,

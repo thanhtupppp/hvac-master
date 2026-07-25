@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../../core/hvac/models/enums.dart';
 import '../../core/theme/app_colors.dart';
 
@@ -79,7 +80,9 @@ class _AirflowCalculatorScreenState extends State<AirflowCalculatorScreen> {
         final flowCMH = cfmFromDia * 1.699;
         setState(
           () => _result =
-              'Diện tích: ${areaSqFt.toStringAsFixed(2)} ft²\n${(areaSqFt * 929.03).toStringAsFixed(1)} cm²\nLưu lượng (Ø${diameterIn.toStringAsFixed(1)}"): ${cfmFromDia.toStringAsFixed(1)} CFM / ${flowCMH.toStringAsFixed(1)} m³/h',
+              '${'airflow.resultArea'.tr(namedArgs: {'value': areaSqFt.toStringAsFixed(2)})}\n'
+              '${'airflow.resultAreaCm'.tr(namedArgs: {'value': (areaSqFt * 929.03).toStringAsFixed(1)})}\n'
+              '${'airflow.resultFlow'.tr(namedArgs: {'value': cfmFromDia.toStringAsFixed(1), 'flow': flowCMH.toStringAsFixed(1)})}',
         );
         break;
       case AirflowMode.ach:
@@ -101,9 +104,9 @@ class _AirflowCalculatorScreenState extends State<AirflowCalculatorScreen> {
 
         setState(
           () => _result =
-              'Thể tích: ${volCuM.toStringAsFixed(1)} m³ (${volCuFt.toStringAsFixed(1)} ft³)\n'
-              'ACH mục tiêu: ${achTarget.toStringAsFixed(1)} lần/giờ\n'
-              'Lưu lượng cần: ${requiredCFM.toStringAsFixed(0)} CFM / ${requiredCMH.toStringAsFixed(0)} m³/h',
+              '${'airflow.resultVolume'.tr(namedArgs: {'value': volCuM.toStringAsFixed(1), 'cubic': volCuFt.toStringAsFixed(1)})}\n'
+              '${'airflow.resultAchTarget'.tr(namedArgs: {'ach': achTarget.toStringAsFixed(1)})}\n'
+              '${'airflow.resultFlowRequired'.tr(namedArgs: {'cfm': requiredCFM.toStringAsFixed(0), 'cmh': requiredCMH.toStringAsFixed(0)})}',
         );
         break;
     }
@@ -125,13 +128,13 @@ class _AirflowCalculatorScreenState extends State<AirflowCalculatorScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: const Text(
-          'Tính Lưu lượng & Vận tốc',
+          'airflow.title',
           style: TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
-        ),
+        ).tr(),
         centerTitle: true,
       ),
       body: ListView(
@@ -191,11 +194,11 @@ class _AirflowCalculatorScreenState extends State<AirflowCalculatorScreen> {
   String _modeLabel(AirflowMode m) {
     switch (m) {
       case AirflowMode.flowRate:
-        return 'Q = V×A';
+        return 'airflow.modeFlow'.tr();
       case AirflowMode.airVelocity:
-        return 'Đường kính';
+        return 'airflow.modeDiameter'.tr();
       case AirflowMode.ach:
-        return 'ACH';
+        return 'airflow.modeAch'.tr();
     }
   }
 
@@ -205,13 +208,13 @@ class _AirflowCalculatorScreenState extends State<AirflowCalculatorScreen> {
         return Column(
           children: [
             _buildField(
-              'Lưu lượng',
+              'airflow.fieldFlow'.tr(),
               _value1Controller,
               _unit == UnitSystem.imperial ? 'CFM' : 'm³/h',
             ),
             const SizedBox(height: 12),
             _buildField(
-              'Diện tích',
+              'airflow.fieldArea'.tr(),
               _value2Controller,
               _unit == UnitSystem.imperial ? 'ft²' : 'm²',
             ),
@@ -221,15 +224,15 @@ class _AirflowCalculatorScreenState extends State<AirflowCalculatorScreen> {
         return Column(
           children: [
             _buildField(
-              'Lưu lượng',
+              'airflow.fieldFlow'.tr(),
               _value1Controller,
               _unit == UnitSystem.imperial ? 'CFM' : 'm³/h',
             ),
             const SizedBox(height: 12),
-            _buildField('Vận tốc mục tiêu', _value2Controller, 'FPM'),
+            _buildField('airflow.fieldTargetVelocity'.tr(), _value2Controller, 'FPM'),
             const SizedBox(height: 12),
             _buildField(
-              'Đường kính (nếu có)',
+              'airflow.fieldDiameterOptional'.tr(),
               _value3Controller,
               _unit == UnitSystem.imperial ? 'inch' : 'mm',
             ),
@@ -238,13 +241,13 @@ class _AirflowCalculatorScreenState extends State<AirflowCalculatorScreen> {
       case AirflowMode.ach:
         return Column(
           children: [
-            _buildField('Chiều dài phòng', _value1Controller, _dimUnit),
+            _buildField('airflow.fieldRoomLength'.tr(), _value1Controller, _dimUnit),
             const SizedBox(height: 12),
-            _buildField('Chiều rộng', _value2Controller, _dimUnit),
+            _buildField('airflow.fieldRoomWidth'.tr(), _value2Controller, _dimUnit),
             const SizedBox(height: 12),
-            _buildField('Chiều cao', _value3Controller, _dimUnit),
+            _buildField('airflow.fieldRoomHeight'.tr(), _value3Controller, _dimUnit),
             const SizedBox(height: 12),
-            _buildField('ACH mục tiêu', _achTargetController, 'lần/h'),
+            _buildField('airflow.fieldTargetAch'.tr(), _achTargetController, 'lần/h'),
           ],
         );
     }
@@ -302,15 +305,15 @@ class _AirflowCalculatorScreenState extends State<AirflowCalculatorScreen> {
   Widget _buildUnitToggle() {
     return Row(
       children: [
-        const Text(
-          'Hệ đơn vị:',
-          style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+        Text(
+          'calc.unitSystem'.tr(),
+          style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
         ),
         const SizedBox(width: 12),
         SegmentedButton<UnitSystem>(
-          segments: const [
-            ButtonSegment(value: UnitSystem.metric, label: Text('Metric')),
-            ButtonSegment(value: UnitSystem.imperial, label: Text('Imperial')),
+          segments: [
+            ButtonSegment(value: UnitSystem.metric, label: Text('calc.metric'.tr())),
+            ButtonSegment(value: UnitSystem.imperial, label: Text('calc.imperial'.tr())),
           ],
           selected: {_unit},
           onSelectionChanged: (s) => setState(() {
@@ -333,9 +336,9 @@ class _AirflowCalculatorScreenState extends State<AirflowCalculatorScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'KẾT QUẢ',
-            style: TextStyle(
+          Text(
+            'calc.result'.tr(),
+            style: const TextStyle(
               color: AppColors.textMuted,
               fontSize: 11,
               fontWeight: FontWeight.bold,

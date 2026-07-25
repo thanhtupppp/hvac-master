@@ -100,7 +100,7 @@ class _PipePressureLossScreenState
           const SizedBox(height: 16),
           _buildInputCard(state, notifier, flowUnit, lengthUnit, diamUnit),
           const SizedBox(height: 16),
-          _buildMethodCard(state, notifier),
+          _buildMethodCard(context, state, notifier),
           const SizedBox(height: 16),
           _buildFittingsCard(state, notifier),
           if (state.status == PipePressureLossStatus.success &&
@@ -285,6 +285,7 @@ class _PipePressureLossScreenState
   }
 
   Widget _buildMethodCard(
+    BuildContext context,
     PipePressureLossState state,
     PipePressureLossNotifier notifier,
   ) {
@@ -378,7 +379,7 @@ class _PipePressureLossScreenState
               items: PipeMaterial.values.map((m) {
                 return DropdownMenuItem(
                   value: m,
-                  child: Text(HydronicConstants.getMaterialNameVi(m)),
+                  child: Text(HydronicConstants.getMaterialName(m, context: context)),
                 );
               }).toList(),
               onChanged: (v) {
@@ -405,7 +406,7 @@ class _PipePressureLossScreenState
               items: PipeService.values.map((s) {
                 return DropdownMenuItem(
                   value: s,
-                  child: Text(HydronicConstants.getServiceNameVi(s)),
+                  child: Text(HydronicConstants.getServiceName(s, context: context)),
                 );
               }).toList(),
               onChanged: (v) {

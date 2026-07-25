@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../providers/article_provider.dart';
@@ -29,11 +30,11 @@ class PopularArticlesSection extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 8, 24, 12),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
               child: Text(
-                'Mã lỗi phổ biến nhất',
-                style: TextStyle(
+                'home.popularArticles'.tr(),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -162,9 +163,9 @@ class PopularArticlesSection extends ConsumerWidget {
                                 color: Colors.amber[800],
                                 borderRadius: BorderRadius.circular(3),
                               ),
-                              child: const Text(
-                                'VIP',
-                                style: TextStyle(
+                              child: Text(
+                                'home.vipBadge'.tr(),
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 8,
                                   fontWeight: FontWeight.bold,

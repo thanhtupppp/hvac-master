@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -84,8 +85,8 @@ class _FittingLossScreenState extends ConsumerState<FittingLossScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Tổn Thất Phụ Kiện Ống Gió',
+        title: Text(
+          'airDistribution.fittingLoss.title'.tr(),
           style: TextStyle(
             color: Colors.white,
             fontSize: 18,
@@ -128,7 +129,7 @@ class _FittingLossScreenState extends ConsumerState<FittingLossScreen> {
           children: [
             Expanded(
               child: _buildToggleButton(
-                label: 'Metric',
+                label: 'tools.unit.metric'.tr(),
                 isSelected: isMetric,
                 onTap: () => notifier.onUnitSystemChanged(UnitSystem.metric),
               ),
@@ -136,7 +137,7 @@ class _FittingLossScreenState extends ConsumerState<FittingLossScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: _buildToggleButton(
-                label: 'Imperial',
+                label: 'tools.unit.imperial'.tr(),
                 isSelected: !isMetric,
                 onTap: () => notifier.onUnitSystemChanged(UnitSystem.imperial),
               ),
@@ -451,16 +452,19 @@ class _FittingLossScreenState extends ConsumerState<FittingLossScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.bgSecondary,
-        title: const Text('Xóa tất cả?', style: TextStyle(color: Colors.white)),
-        content: const Text(
-          'Bạn có chắc muốn xóa toàn bộ danh sách phụ kiện?',
+        title: Text(
+          'airDistribution.fittingLoss.clearAll'.tr(),
+          style: const TextStyle(color: Colors.white),
+        ),
+        content: Text(
+          'airDistribution.fittingLoss.clearAllConfirm'.tr(),
           style: TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
-              'Hủy',
+            child: Text(
+              'common.cancel'.tr(),
               style: TextStyle(color: AppColors.textSecondary),
             ),
           ),
@@ -469,7 +473,10 @@ class _FittingLossScreenState extends ConsumerState<FittingLossScreen> {
               notifier.clearFittings();
               Navigator.pop(ctx);
             },
-            child: const Text('Xóa', style: TextStyle(color: Colors.red)),
+            child: Text(
+              'common.delete'.tr(),
+              style: const TextStyle(color: Colors.red),
+            ),
           ),
         ],
       ),
@@ -1102,7 +1109,7 @@ class _FittingPickerSheetState extends State<_FittingPickerSheet> {
           TextField(
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
-              hintText: 'Tìm kiếm...',
+              hintText: 'common.search'.tr(),
               hintStyle: const TextStyle(color: AppColors.textMuted),
               prefixIcon: const Icon(Icons.search, color: AppColors.textMuted),
               filled: true,

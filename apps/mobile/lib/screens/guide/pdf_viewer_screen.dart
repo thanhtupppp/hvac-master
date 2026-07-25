@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_cached_pdfview/flutter_cached_pdfview.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 class PdfViewerScreen extends StatelessWidget {
   final String pdfUrl;
@@ -28,7 +29,7 @@ class PdfViewerScreen extends StatelessWidget {
         ),
       ),
       body:
-          const PDF(
+          PDF(
             swipeHorizontal: false,
             enableSwipe: true,
             autoSpacing: true,
@@ -43,7 +44,9 @@ class PdfViewerScreen extends StatelessWidget {
                   const CircularProgressIndicator(color: Color(0xFF388AF6)),
                   const SizedBox(height: 16),
                   Text(
-                    'Đang tải tài liệu... ${progress.toInt()}%',
+                    'guideDetail.pdfLoading'.tr(
+                      namedArgs: {'progress': progress.toInt().toString()},
+                    ),
                     style: const TextStyle(color: Colors.white70, fontSize: 14),
                   ),
                 ],
@@ -60,7 +63,9 @@ class PdfViewerScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Lỗi khi tải tài liệu PDF\n${error.toString()}',
+                    'guideDetail.pdfError'.tr(
+                      namedArgs: {'err': error.toString()},
+                    ),
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.white70, fontSize: 14),
                   ),

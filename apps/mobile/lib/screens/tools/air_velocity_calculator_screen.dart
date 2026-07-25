@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../../core/hvac/models/enums.dart';
 import '../../core/theme/app_colors.dart';
 
@@ -85,8 +86,8 @@ class _AirVelocityCalculatorScreenState
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Vận tốc Gió',
+        title: Text(
+          'airVelocity.title'.tr(),
           style: TextStyle(
             color: Colors.white,
             fontSize: 18,
@@ -121,25 +122,25 @@ class _AirVelocityCalculatorScreenState
       child: Column(
         children: [
           _buildField(
-            'Lưu lượng gió',
+            'airVelocity.fieldFlow'.tr(),
             _flowController,
             _unit == UnitSystem.imperial ? 'CFM' : 'm³/h',
           ),
           const SizedBox(height: 12),
           if (!_byDuct) ...[
             _buildField(
-              'Diện tích mặt cắt',
+              'airVelocity.fieldArea'.tr(),
               _areaController,
               _unit == UnitSystem.imperial ? 'ft²' : 'm²',
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Hoặc tính theo đường kính ống bên dưới',
+            Text(
+              'airVelocity.areaHint'.tr(),
               style: TextStyle(color: AppColors.textMuted, fontSize: 11),
             ),
           ] else
             _buildField(
-              'Đường kính ống',
+              'airVelocity.fieldDiameter'.tr(),
               _diameterController,
               _unit == UnitSystem.imperial ? 'inch' : 'mm',
             ),
@@ -190,15 +191,15 @@ class _AirVelocityCalculatorScreenState
   Widget _buildUnitToggle() {
     return Row(
       children: [
-        const Text(
-          'Hệ đơn vị:',
+        Text(
+          'calc.unitSystem'.tr(),
           style: TextStyle(color: AppColors.textMuted, fontSize: 13),
         ),
         const SizedBox(width: 12),
         SegmentedButton<UnitSystem>(
-          segments: const [
-            ButtonSegment(value: UnitSystem.metric, label: Text('Metric')),
-            ButtonSegment(value: UnitSystem.imperial, label: Text('Imperial')),
+          segments: [
+            ButtonSegment(value: UnitSystem.metric, label: Text('calc.metric'.tr())),
+            ButtonSegment(value: UnitSystem.imperial, label: Text('calc.imperial'.tr())),
           ],
           selected: {_unit},
           onSelectionChanged: (s) => setState(() {
@@ -213,15 +214,15 @@ class _AirVelocityCalculatorScreenState
   Widget _buildModeToggle() {
     return Row(
       children: [
-        const Text(
-          'Tính theo:',
+        Text(
+          'airVelocity.modeTitle'.tr(),
           style: TextStyle(color: AppColors.textMuted, fontSize: 13),
         ),
         const SizedBox(width: 12),
         SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: false, label: Text('Diện tích')),
-            ButtonSegment(value: true, label: Text('Đường kính')),
+          segments: [
+            ButtonSegment(value: false, label: Text('airVelocity.modeArea'.tr())),
+            ButtonSegment(value: true, label: Text('airVelocity.modeDiameter'.tr())),
           ],
           selected: {_byDuct},
           onSelectionChanged: (s) => setState(() {
@@ -245,13 +246,13 @@ class _AirVelocityCalculatorScreenState
       child: Column(
         children: [
           _buildResultRow(
-            'Vận tốc',
+            'airVelocity.resultLabel'.tr(),
             '${_resultFpm.toStringAsFixed(1)} FPM',
             _resultFpm > 1200 ? Colors.red : Colors.white,
           ),
           const SizedBox(height: 8),
           _buildResultRow(
-            'Vận tốc',
+            'airVelocity.resultLabel'.tr(),
             '${_resultMs.toStringAsFixed(2)} m/s',
             Colors.white,
           ),
@@ -308,9 +309,9 @@ class _AirVelocityCalculatorScreenState
   }
 
   String _velocityRating(double ms) {
-    if (ms < 2.5) return 'Thấp — có thể cảm thấy gió yếu';
-    if (ms < 5.0) return 'Bình thường — phù hợp cho không gian thương mại';
-    if (ms < 8.0) return 'Cao — có thể gây tiếng ồn';
-    return 'Rất cao — cần giảm tốc độ gió';
+    if (ms < 2.5) return 'airVelocity.ratingLow'.tr();
+    if (ms < 5.0) return 'airVelocity.ratingNormal'.tr();
+    if (ms < 8.0) return 'airVelocity.ratingHigh'.tr();
+    return 'airVelocity.ratingVeryHigh'.tr();
   }
 }

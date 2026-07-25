@@ -1,5 +1,6 @@
 import 'package:mobile/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
@@ -91,7 +92,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _authenticateOnLaunch() async {
     try {
       final didAuthenticate = await _localAuth.authenticate(
-        localizedReason: 'Xác thực vân tay để truy cập ứng dụng',
+        localizedReason: 'home.lockedFingerprint'.tr(),
         options: const AuthenticationOptions(
           biometricOnly: true,
           stickyAuth: true,
@@ -112,8 +113,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       // Authenticate first before enabling
       try {
         final didAuthenticate = await _localAuth.authenticate(
-          localizedReason:
-              'Xác thực sinh trắc học để bật tính năng đăng nhập nhanh',
+          localizedReason: 'home.biometricEnableReason'.tr(),
           options: const AuthenticationOptions(
             biometricOnly: true,
             stickyAuth: true,
@@ -138,9 +138,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   String _getGreeting() {
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'Chào buổi sáng';
-    if (hour < 18) return 'Chào buổi chiều';
-    return 'Chào buổi tối';
+    if (hour < 12) return 'home.greetingMorning'.tr();
+    if (hour < 18) return 'home.greetingAfternoon'.tr();
+    return 'home.greetingEvening'.tr();
   }
 
   @override
@@ -168,18 +168,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
               const SizedBox(height: 32),
-              const Text(
-                'Ứng dụng đang khóa',
-                style: TextStyle(
+              Text(
+                'home.lockedTitle'.tr(),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Vui lòng xác thực vân tay để truy cập',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+              Text(
+                'home.lockedSubtitle'.tr(),
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
               ),
               const SizedBox(height: 48),
               GestureDetector(
@@ -211,9 +211,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SizedBox(height: 40),
               TextButton.icon(
                 icon: const Icon(Icons.logout, size: 16),
-                label: const Text(
-                  'Đăng nhập bằng tài khoản khác',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                label: Text(
+                  'home.loginOther'.tr(),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.accentBright,
@@ -252,19 +252,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       {
         'icon': Icons.home_outlined,
         'activeIcon': Icons.home,
-        'label': 'Trang chủ',
+        'label': 'nav.home'.tr(),
       },
-      {'icon': Icons.search, 'activeIcon': Icons.search, 'label': 'Tìm kiếm'},
+      {
+        'icon': Icons.search,
+        'activeIcon': Icons.search,
+        'label': 'nav.search'.tr(),
+      },
       {
         'icon': Icons.bookmark_outline,
         'activeIcon': Icons.bookmark,
-        'label': 'Đã lưu',
+        'label': 'nav.bookmarks'.tr(),
       },
-      {'icon': Icons.history, 'activeIcon': Icons.history, 'label': 'Lịch sử'},
+      {
+        'icon': Icons.history,
+        'activeIcon': Icons.history,
+        'label': 'nav.history'.tr(),
+      },
       {
         'icon': Icons.settings_outlined,
         'activeIcon': Icons.settings,
-        'label': 'Cài đặt',
+        'label': 'nav.settings'.tr(),
       },
     ];
 
@@ -396,7 +404,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final displayName =
         userModel?.displayName ??
         (FirebaseAuth.instance.currentUser?.email?.split('@').first ??
-            'Kỹ thuật viên');
+            'home.techDefaultName'.tr());
 
     final avatarText = displayName.isNotEmpty
         ? displayName
@@ -514,9 +522,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   Expanded(
                     child: TextField(
                       style: const TextStyle(color: Colors.white),
-                      decoration: const InputDecoration(
-                        hintText: 'Tìm mã lỗi, model hoặc triệu chứng...',
-                        hintStyle: TextStyle(
+                      decoration: InputDecoration(
+                        hintText: 'home.searchHint'.tr(),
+                        hintStyle: const TextStyle(
                           color: AppColors.textMuted,
                           fontSize: 14,
                         ),
@@ -546,23 +554,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               children: [
                 _buildQuickActionItem(
                   Icons.construction,
-                  'Công cụ',
+                  'home.quickActionTools'.tr(),
                   const Color(0xFF388AF6),
+                  actionKey: 'tools',
                 ),
                 _buildQuickActionItem(
                   Icons.search,
-                  'Tra Cứu',
+                  'home.quickActionLookup'.tr(),
                   const Color(0xFFFF9800),
+                  actionKey: 'lookup',
                 ),
                 _buildQuickActionItem(
                   Icons.forum_outlined,
-                  'Cộng đồng',
+                  'home.quickActionCommunity'.tr(),
                   const Color(0xFFE91E63),
+                  actionKey: 'community',
                 ),
                 _buildQuickActionItem(
                   Icons.bookmark_outline,
-                  'Đã Lưu',
+                  'home.quickActionBookmarks'.tr(),
                   const Color(0xFF00BFA5),
+                  actionKey: 'bookmarks',
                 ),
               ],
             ),
@@ -576,29 +588,40 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildQuickActionItem(IconData icon, String label, Color color) {
+  Widget _buildQuickActionItem(
+    IconData icon,
+    String label,
+    Color color, {
+    required String actionKey,
+  }) {
     return Column(
       children: [
         GestureDetector(
           onTap: () {
-            if (label == 'Tra Cứu') {
-              setState(() {
-                _selectedIndex = 1; // Switch to Search tab
-                _searchFocusNode.requestFocus();
-              });
-            } else if (label == 'Đã Lưu') {
-              setState(() {
-                _selectedIndex = 2; // Open Bookmarks
-              });
-            } else if (label == 'Công cụ') {
-              Navigator.pushNamed(context, AppRoutes.tools);
-            } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Tính năng "$label" đang được phát triển.'),
-                  duration: const Duration(seconds: 1),
-                ),
-              );
+            switch (actionKey) {
+              case 'lookup':
+                setState(() {
+                  _selectedIndex = 1; // Switch to Search tab
+                  _searchFocusNode.requestFocus();
+                });
+                break;
+              case 'bookmarks':
+                setState(() {
+                  _selectedIndex = 2; // Open Bookmarks
+                });
+                break;
+              case 'tools':
+                Navigator.pushNamed(context, AppRoutes.tools);
+                break;
+              default:
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'home.featureInDev'.tr(namedArgs: {'label': label}),
+                    ),
+                    duration: const Duration(seconds: 1),
+                  ),
+                );
             }
           },
           child: Container(
@@ -628,10 +651,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return userAsync.when(
       data: (userModel) {
         if (userModel == null) {
-          return const Center(
+          return Center(
             child: Text(
-              'Vui lòng đăng nhập',
-              style: TextStyle(color: Colors.white),
+              'settings.pleaseLogin'.tr(),
+              style: const TextStyle(color: Colors.white),
             ),
           );
         }
@@ -656,12 +679,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         return CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(24, 40, 24, 16),
+                padding: const EdgeInsets.fromLTRB(24, 40, 24, 16),
                 child: Text(
-                  'Cài đặt',
-                  style: TextStyle(
+                  'common.settings'.tr(),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
@@ -787,9 +810,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   const SizedBox(height: 6),
-                                  const Text(
-                                    'Thông tin cá nhân & tài khoản >',
-                                    style: TextStyle(
+                                  Text(
+                                    'home.personalInfoCta'.tr(),
+                                    style: const TextStyle(
                                       color: AppColors.accentBright,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w500,
@@ -806,9 +829,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     const SizedBox(height: 28),
 
                     // Security Section
-                    const Text(
-                      'BẢO MẬT & ĐĂNG NHẬP',
-                      style: TextStyle(
+                    Text(
+                      'home.securitySection'.tr(),
+                      style: const TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -827,15 +850,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Row(
-                                children: const [
-                                  Icon(
+                                children: [
+                                  const Icon(
                                     Icons.fingerprint,
                                     color: Color(0xFF388AF6),
                                   ),
-                                  SizedBox(width: 16),
+                                  const SizedBox(width: 16),
                                   Text(
-                                    'Đăng nhập bằng vân tay',
-                                    style: TextStyle(
+                                    'home.fingerprintLogin'.tr(),
+                                    style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 14,
                                     ),
@@ -848,9 +871,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       onChanged: _toggleBiometric,
                                       activeThumbColor: const Color(0xFF388AF6),
                                     )
-                                  : const Text(
-                                      'Không hỗ trợ',
-                                      style: TextStyle(
+                                  : Text(
+                                      'home.notSupported'.tr(),
+                                      style: const TextStyle(
                                         color: AppColors.textMuted,
                                         fontSize: 12,
                                       ),
@@ -882,9 +905,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         onPressed: () async {
                           await FirebaseAuth.instance.signOut();
                         },
-                        child: const Text(
-                          'Đăng xuất',
-                          style: TextStyle(
+                        child: Text(
+                          'nav.logout'.tr(),
+                          style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
@@ -901,7 +924,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (err, _) => Center(
         child: Text(
-          'Lỗi: ${err.toString()}',
+          'error.genericWithErr'.tr(namedArgs: {'err': err.toString()}),
           style: const TextStyle(color: Colors.red),
         ),
       ),
@@ -943,9 +966,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   });
                 },
               ),
-              const Text(
-                'Tra cứu mã lỗi',
-                style: TextStyle(
+              Text(
+                'home.searchTabTitle'.tr(),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
@@ -968,20 +991,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 const Icon(Icons.search, color: AppColors.textMuted),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    focusNode: _searchFocusNode,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: const InputDecoration(
-                      hintText: 'Tìm mã lỗi, model hoặc triệu chứng...',
-                      hintStyle: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 14,
+                    child: TextField(
+                      controller: _searchController,
+                      focusNode: _searchFocusNode,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        hintText: 'home.searchHint'.tr(),
+                        hintStyle: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 14,
+                        ),
+                        border: InputBorder.none,
                       ),
-                      border: InputBorder.none,
+                      onSubmitted: _logSearchQuery,
                     ),
-                    onSubmitted: _logSearchQuery,
-                  ),
                 ),
                 if (query.isNotEmpty)
                   GestureDetector(
@@ -1088,9 +1111,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Tìm kiếm phổ biến',
-                style: TextStyle(
+              Text(
+                'home.popularSearches'.tr(),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -1149,9 +1172,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               color: AppColors.textMuted,
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Không tìm thấy kết quả nào',
-              style: TextStyle(
+            Text(
+              'home.noResults'.tr(),
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -1159,7 +1182,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Thử tìm từ khóa khác hoặc xóa bộ lọc',
+              'home.noResultsHint'.tr(),
               style: TextStyle(color: Colors.grey[500], fontSize: 13),
             ),
           ],
@@ -1235,7 +1258,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     ),
                                   ),
                                 ),
-                                if (article.isPremium) ...[
+                        if (article.isPremium) ...[
                                   const SizedBox(width: 8),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
@@ -1246,9 +1269,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       color: Colors.amber[800],
                                       borderRadius: BorderRadius.circular(4),
                                     ),
-                                    child: const Text(
-                                      'VIP',
-                                      style: TextStyle(
+                                    child: Text(
+                                      'home.vipBadge'.tr(),
+                                      style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 9,
                                         fontWeight: FontWeight.bold,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../providers/article_provider.dart';
@@ -30,11 +31,11 @@ class LatestArticlesSection extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 16, 24, 12),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
               child: Text(
-                'Mã lỗi mới nhất',
-                style: TextStyle(
+                'home.latestArticles'.tr(),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -169,9 +170,9 @@ class LatestArticlesSection extends ConsumerWidget {
                                 color: Colors.amber[800],
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child: const Text(
-                                'VIP',
-                                style: TextStyle(
+                              child: Text(
+                                'home.vipBadge'.tr(),
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 9,
                                   fontWeight: FontWeight.bold,

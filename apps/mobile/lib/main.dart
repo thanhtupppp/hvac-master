@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -33,6 +34,7 @@ void main() async {
       supportedLocales: const [Locale('vi', 'VN'), Locale('en', 'US')],
       path: 'assets/translations',
       fallbackLocale: const Locale('vi', 'VN'),
+      saveLocale: true,
       child: const ProviderScope(child: HvacApp()),
     ),
   );
@@ -54,8 +56,13 @@ class HvacApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp(
-      title: 'HVAC Pro',
-      localizationsDelegates: context.localizationDelegates,
+      title: 'app.title'.tr(),
+      localizationsDelegates: [
+        ...context.localizationDelegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       supportedLocales: context.supportedLocales,
       locale: context
           .locale, // Automatically detects system locale or uses fallback

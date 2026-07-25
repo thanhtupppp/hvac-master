@@ -91,11 +91,11 @@ class _PipeSizerScreenState extends ConsumerState<PipeSizerScreen> {
           const SizedBox(height: 16),
           _buildInputCard(state, notifier, flowUnit),
           const SizedBox(height: 16),
-          _buildMaterialCard(state, notifier),
+          _buildMaterialCard(context, state, notifier),
           if (state.status == PipeSizerStatus.success &&
               state.result != null) ...[
             const SizedBox(height: 16),
-            _buildResultsSection(state),
+            _buildResultsSection(context, state),
           ],
           if (state.status == PipeSizerStatus.error) ...[
             const SizedBox(height: 16),
@@ -273,7 +273,7 @@ class _PipeSizerScreenState extends ConsumerState<PipeSizerScreen> {
     );
   }
 
-  Widget _buildMaterialCard(PipeSizerState state, PipeSizerNotifier notifier) {
+  Widget _buildMaterialCard(BuildContext context, PipeSizerState state, PipeSizerNotifier notifier) {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.bgCard,
@@ -320,7 +320,7 @@ class _PipeSizerScreenState extends ConsumerState<PipeSizerScreen> {
               items: PipeService.values.map((s) {
                 return DropdownMenuItem(
                   value: s,
-                  child: Text(HydronicConstants.getServiceNameVi(s)),
+                  child: Text(HydronicConstants.getServiceName(s, context: context)),
                 );
               }).toList(),
               onChanged: (v) {
@@ -347,7 +347,7 @@ class _PipeSizerScreenState extends ConsumerState<PipeSizerScreen> {
               items: PipeMaterial.values.map((m) {
                 return DropdownMenuItem(
                   value: m,
-                  child: Text(HydronicConstants.getMaterialNameVi(m)),
+                  child: Text(HydronicConstants.getMaterialName(m, context: context)),
                 );
               }).toList(),
               onChanged: (v) {
@@ -392,7 +392,7 @@ class _PipeSizerScreenState extends ConsumerState<PipeSizerScreen> {
     );
   }
 
-  Widget _buildResultsSection(PipeSizerState state) {
+  Widget _buildResultsSection(BuildContext context, PipeSizerState state) {
     final r = state.result!;
 
     return Column(
@@ -533,7 +533,7 @@ class _PipeSizerScreenState extends ConsumerState<PipeSizerScreen> {
                     ),
                     _buildResultRow(
                       'Chế độ dòng chảy',
-                      HydronicConstants.getRegimeNameVi(r.regime),
+                      HydronicConstants.getRegimeName(r.regime, context: context),
                       valueColor: _regimeColor(r.regime),
                     ),
                     _buildResultRow(

@@ -331,7 +331,7 @@ class _PumpSelectionScreenState extends ConsumerState<PumpSelectionScreen> {
               children: PumpType.values
                   .map(
                     (t) => FilterChip(
-                      label: Text(PumpCatalog.getPumpTypeVi(t)),
+                      label: Text(PumpCatalog.getPumpTypeLabel(t, context)),
                       selected: state.pumpTypeFilter.contains(t),
                       onSelected: (_) => notifier.togglePumpType(t),
                       selectedColor: AppColors.accentPrimary,
@@ -444,7 +444,7 @@ class _PumpSelectionScreenState extends ConsumerState<PumpSelectionScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            PumpCatalog.getPumpTypeVi(c.pump.type),
+            PumpCatalog.getPumpTypeLabel(c.pump.type, context),
             style: const TextStyle(color: Colors.white54, fontSize: 11),
           ),
           const Divider(color: Colors.white12, height: 16),

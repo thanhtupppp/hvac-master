@@ -86,12 +86,12 @@ class _WaterFlowScreenState extends ConsumerState<WaterFlowScreen> {
         children: [
           _buildUnitToggle(state, notifier),
           const SizedBox(height: 16),
-          _buildInputCard(state, notifier, flowUnit, diamUnit),
+          _buildInputCard(context, state, notifier, flowUnit, diamUnit),
           const SizedBox(height: 16),
-          _buildMaterialServiceCard(state, notifier),
+          _buildMaterialServiceCard(context, state, notifier),
           if (state.status == WaterFlowStatus.success && state.result != null) ...[
             const SizedBox(height: 16),
-            _buildResultsSection(state),
+            _buildResultsSection(context, state),
           ],
           if (state.status == WaterFlowStatus.error) ...[
             const SizedBox(height: 16),
@@ -154,7 +154,7 @@ class _WaterFlowScreenState extends ConsumerState<WaterFlowScreen> {
     );
   }
 
-  Widget _buildInputCard(WaterFlowState state, WaterFlowNotifier notifier, String flowUnit, String diamUnit) {
+  Widget _buildInputCard(BuildContext context, WaterFlowState state, WaterFlowNotifier notifier, String flowUnit, String diamUnit) {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.bgCard,
@@ -190,7 +190,7 @@ class _WaterFlowScreenState extends ConsumerState<WaterFlowScreen> {
     );
   }
 
-  Widget _buildMaterialServiceCard(WaterFlowState state, WaterFlowNotifier notifier) {
+  Widget _buildMaterialServiceCard(BuildContext context, WaterFlowState state, WaterFlowNotifier notifier) {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.bgCard,
@@ -224,7 +224,7 @@ class _WaterFlowScreenState extends ConsumerState<WaterFlowScreen> {
               underline: const SizedBox(),
               style: const TextStyle(color: Colors.white, fontSize: 14),
               items: PipeMaterial.values.map((m) {
-                return DropdownMenuItem(value: m, child: Text(HydronicConstants.getMaterialNameVi(m)));
+                return DropdownMenuItem(value: m, child: Text(HydronicConstants.getMaterialName(m, context: context)));
               }).toList(),
               onChanged: (v) {
                 if (v != null) notifier.onMaterialChanged(v);
@@ -245,7 +245,7 @@ class _WaterFlowScreenState extends ConsumerState<WaterFlowScreen> {
               underline: const SizedBox(),
               style: const TextStyle(color: Colors.white, fontSize: 14),
               items: PipeService.values.map((s) {
-                return DropdownMenuItem(value: s, child: Text(HydronicConstants.getServiceNameVi(s)));
+                return DropdownMenuItem(value: s, child: Text(HydronicConstants.getServiceName(s, context: context)));
               }).toList(),
               onChanged: (v) {
                 if (v != null) notifier.onServiceChanged(v);
@@ -258,7 +258,7 @@ class _WaterFlowScreenState extends ConsumerState<WaterFlowScreen> {
     );
   }
 
-  Widget _buildResultsSection(WaterFlowState state) {
+  Widget _buildResultsSection(BuildContext context, WaterFlowState state) {
     final r = state.result!;
 
     return Column(
@@ -328,7 +328,7 @@ class _WaterFlowScreenState extends ConsumerState<WaterFlowScreen> {
                     _buildResultRow('Reynolds Number', 'Re = ${r.reynolds.toStringAsFixed(0)}'),
                     _buildResultRow(
                       'Chế độ dòng chảy',
-                      HydronicConstants.getRegimeNameVi(r.regime),
+                      HydronicConstants.getRegimeName(r.regime, context: context),
                       valueColor: _regimeColor(r.regime),
                     ),
                     const Divider(color: AppColors.divider),

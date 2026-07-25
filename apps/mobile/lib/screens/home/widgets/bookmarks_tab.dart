@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../core/theme/app_colors.dart';
@@ -17,15 +18,15 @@ class BookmarksTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.bookmark_outline, size: 64, color: AppColors.textMuted),
-            SizedBox(height: 16),
+            const Icon(Icons.bookmark_outline, size: 64, color: AppColors.textMuted),
+            const SizedBox(height: 16),
             Text(
-              'Đăng nhập để xem các hướng dẫn đã lưu',
-              style: TextStyle(color: Colors.white, fontSize: 16),
+              'favorites.pleaseLogin'.tr(),
+              style: const TextStyle(color: Colors.white, fontSize: 16),
             ),
           ],
         ),
@@ -47,9 +48,9 @@ class BookmarksTab extends ConsumerWidget {
                 ),
                 onPressed: onBack,
               ),
-              const Text(
-                'Hướng dẫn đã lưu',
-                style: TextStyle(
+              Text(
+                'favorites.title'.tr(),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
@@ -74,7 +75,9 @@ class BookmarksTab extends ConsumerWidget {
               if (snapshot.hasError) {
                 return Center(
                   child: Text(
-                    'Lỗi tải danh mục đã lưu: ${snapshot.error}',
+                      'favorites.loadErrorWithErr'.tr(
+                        namedArgs: {'err': snapshot.error.toString()},
+                      ),
                     style: const TextStyle(color: Colors.red),
                   ),
                 );
@@ -91,9 +94,9 @@ class BookmarksTab extends ConsumerWidget {
                         color: AppColors.textMuted,
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'Chưa lưu hướng dẫn nào',
-                        style: TextStyle(
+                      Text(
+                        'favorites.emptyTitle'.tr(),
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -101,8 +104,8 @@ class BookmarksTab extends ConsumerWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Nhấn biểu tượng Lưu ở góc bài viết để xem nhanh tại đây.',
-                        style: TextStyle(
+                        'favorites.emptyHint'.tr(),
+                        style: const TextStyle(
                           color: AppColors.textMuted,
                           fontSize: 13,
                         ),
@@ -177,9 +180,9 @@ class BookmarksTab extends ConsumerWidget {
                               } else {
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
+                                    SnackBar(
                                       content: Text(
-                                        'Bài hướng dẫn này không còn tồn tại.',
+                                        'guideDetail.loadArticleError'.tr(),
                                       ),
                                     ),
                                   );
@@ -190,7 +193,11 @@ class BookmarksTab extends ConsumerWidget {
                                 Navigator.pop(context);
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text('Lỗi khi tải bài viết: $e'),
+                                    content: Text(
+                                      'guideDetail.errorLoadArticle'.tr(
+                                        namedArgs: {'err': e.toString()},
+                                      ),
+                                    ),
                                   ),
                                 );
                               }
@@ -252,9 +259,9 @@ class BookmarksTab extends ConsumerWidget {
                                                 borderRadius:
                                                     BorderRadius.circular(4),
                                               ),
-                                              child: const Text(
-                                                'VIP',
-                                                style: TextStyle(
+                                              child: Text(
+                                                'home.vipBadge'.tr(),
+                                                style: const TextStyle(
                                                   color: Colors.white,
                                                   fontSize: 9,
                                                   fontWeight: FontWeight.bold,
@@ -266,7 +273,14 @@ class BookmarksTab extends ConsumerWidget {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        'Hãng: ${(docData['brand'] as String? ?? '').toUpperCase()}',
+                                        'home.brandLabel'.tr(
+                                          namedArgs: {
+                                            'brand': (docData['brand']
+                                                    as String? ??
+                                                '')
+                                                .toUpperCase(),
+                                          },
+                                        ),
                                         style: TextStyle(
                                           color: Colors.grey[400],
                                           fontSize: 12,

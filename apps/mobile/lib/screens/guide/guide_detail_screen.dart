@@ -161,7 +161,7 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
   Map<String, String>? _extractMarkdownPdfLink(String text) {
     final match = RegExp(r'\[(.*?)\]\((https?:\/\/.*?)\)').firstMatch(text);
     if (match != null) {
-      final label = match.group(1) ?? 'Tài liệu PDF';
+      final label = match.group(1) ?? 'guideDetail.pdfDocFallback'.tr();
       final url = match.group(2) ?? '';
       if (label.toLowerCase().contains('pdf') ||
           url.toLowerCase().contains('.pdf') ||
@@ -190,9 +190,9 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'TÀI LIỆU HƯỚNG DẪN HÃNG',
-                  style: TextStyle(
+                Text(
+                  'guideDetail.pdfCardInline'.tr(),
+                  style: const TextStyle(
                     color: Colors.redAccent,
                     fontWeight: FontWeight.bold,
                     fontSize: 10,
@@ -201,9 +201,9 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  (label.toLowerCase() == 'pdf' ||
-                          label.toLowerCase() == 'tài liệu pdf')
-                      ? 'Tài liệu hướng dẫn kỹ thuật'
+                  label.toLowerCase() == 'pdf' ||
+                          label.toLowerCase() == 'tài liệu pdf'
+                      ? 'guideDetail.pdfCardDefault'.tr()
                       : label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -228,9 +228,9 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
             onPressed: () {
               if (_isLocked) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                  SnackBar(
                     content: Text(
-                      'Tài liệu VIP - Vui lòng nâng cấp tài khoản để xem',
+                      'guideDetail.vipPdfLocked'.tr(),
                     ),
                   ),
                 );
@@ -242,9 +242,9 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                 arguments: {'pdfUrl': url, 'title': label},
               );
             },
-            child: const Text(
-              'Đọc ngay',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+            child: Text(
+              'guideDetail.pdfRead'.tr(),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -376,7 +376,7 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                       ),
                       child: Center(
                         child: Text(
-                          'QUY TRÌNH',
+                          'guideDetail.tabProcess'.tr(),
                           style: TextStyle(
                             color: _activeTabIndex == 0
                                 ? Colors.white
@@ -404,7 +404,7 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                         ),
                         child: Center(
                           child: Text(
-                            'CLIP HƯỚNG DẪN',
+                            'guideDetail.tabVideo'.tr(),
                             style: TextStyle(
                               color: _activeTabIndex == 1
                                   ? Colors.white
@@ -434,7 +434,7 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                         ),
                         child: Center(
                           child: Text(
-                            'TÀI LIỆU HÃNG',
+                            'guideDetail.tabBrand'.tr(),
                             style: TextStyle(
                               color: _activeTabIndex == (hasVideo ? 2 : 1)
                                   ? Colors.white
@@ -497,17 +497,17 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
-            Icon(
+            const Icon(
               Icons.video_library_outlined,
               color: Color(0xFF388AF6),
               size: 20,
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text(
-              'VIDEO HƯỚNG DẪN THỰC TẾ',
-              style: TextStyle(
+              'guideDetail.sectionVideoTitle'.tr(),
+              style: const TextStyle(
                 color: Color(0xFF388AF6),
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
@@ -545,19 +545,19 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                       Positioned.fill(
                         child: Container(
                           color: Colors.black.withAlpha(102),
-                          child: const Center(
+                          child: Center(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(
+                                const Icon(
                                   Icons.lock,
                                   color: Colors.orange,
                                   size: 24,
                                 ),
-                                SizedBox(height: 8),
+                                const SizedBox(height: 8),
                                 Text(
-                                  'Video Premium (VIP)',
-                                  style: TextStyle(
+                                  'guideDetail.videoLocked'.tr(),
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 13,
@@ -597,9 +597,9 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'TÀI LIỆU PDF ĐÍNH KÈM',
-                  style: TextStyle(
+                Text(
+                  'guideDetail.pdfCardTitle'.tr(),
+                  style: const TextStyle(
                     color: Colors.redAccent,
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
@@ -628,9 +628,9 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
             onPressed: () {
               if (_isLocked) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                  SnackBar(
                     content: Text(
-                      'Tài liệu VIP - Vui lòng nâng cấp tài khoản để xem',
+                      'guideDetail.vipPdfLocked'.tr(),
                     ),
                   ),
                 );
@@ -645,9 +645,9 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                 },
               );
             },
-            child: const Text(
-              'Đọc ngay',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            child: Text(
+              'guideDetail.pdfRead'.tr(),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -679,17 +679,17 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.report_problem_outlined,
                 color: Color(0xFFFF7043),
                 size: 20,
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
-                'NGUYÊN NHÂN GÂY LỖI',
-                style: TextStyle(
+                'guideDetail.sectionCausesTitle'.tr(),
+                style: const TextStyle(
                   color: Color(0xFFFF7043),
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
@@ -756,17 +756,17 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
-            Icon(
+            const Icon(
               Icons.build_circle_outlined,
               color: Color(0xFF388AF6),
               size: 20,
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text(
-              'QUY TRÌNH HƯỚNG DẪN XỬ LÝ',
-              style: TextStyle(
+              'guideDetail.sectionStepsTitle'.tr(),
+              style: const TextStyle(
                 color: Color(0xFF388AF6),
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
@@ -935,13 +935,13 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.lightbulb_outline, color: Color(0xFFFFB300), size: 20),
-              SizedBox(width: 8),
+              const Icon(Icons.lightbulb_outline, color: Color(0xFFFFB300), size: 20),
+              const SizedBox(width: 8),
               Text(
-                'LƯU Ý AN TOÀN KỸ THUẬT',
-                style: TextStyle(
+                'guideDetail.sectionNotesTitle'.tr(),
+                style: const TextStyle(
                   color: Color(0xFFFFB300),
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
@@ -1001,13 +1001,13 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
   String _getCategoryDisplayName(String key) {
     switch (key) {
       case 'ac':
-        return 'Điều hòa';
+        return 'category.ac'.tr();
       case 'fridge':
-        return 'Tủ lạnh';
+        return 'category.fridge'.tr();
       case 'washing-machine':
-        return 'Máy giặt';
+        return 'category.washingMachine'.tr();
       case 'microwave':
-        return 'Lò vi sóng';
+        return 'category.microwave'.tr();
       default:
         return key
             .replaceAll('-', ' ')
@@ -1026,7 +1026,7 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
             backgroundColor: const Color(0xFF070B14),
             appBar: AppBar(
               backgroundColor: const Color(0xFF0A0F1D),
-              title: const Text('Sơ đồ mạch điện full-size'),
+              title: Text('guideDetail.fullSizeDiagram'.tr()),
               leading: IconButton(
                 icon: const Icon(Icons.close),
                 onPressed: () => Navigator.of(context).pop(),
@@ -1052,10 +1052,10 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                           );
                         },
                         errorBuilder: (context, error, stackTrace) {
-                          return const Center(
+                          return Center(
                             child: Text(
-                              'Lỗi tải hình ảnh sơ đồ',
-                              style: TextStyle(color: Colors.redAccent),
+                              'guideDetail.errorDiagramFull'.tr(),
+                              style: const TextStyle(color: Colors.redAccent),
                             ),
                           );
                         },
@@ -1114,8 +1114,8 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                     final user = FirebaseAuth.instance.currentUser;
                     if (user == null) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Vui lòng đăng nhập để lưu bài viết.'),
+                        SnackBar(
+                          content: Text('guideDetail.loginToSave'.tr()),
                         ),
                       );
                       return;
@@ -1151,8 +1151,8 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                           SnackBar(
                             content: Text(
                               newBookmarkStatus
-                                  ? 'Đã lưu hướng dẫn này'
-                                  : 'Đã hủy lưu hướng dẫn',
+                                  ? 'guideDetail.bookmarkAdded'.tr()
+                                  : 'guideDetail.bookmarkRemoved'.tr(),
                             ),
                             duration: const Duration(seconds: 1),
                           ),
@@ -1165,7 +1165,11 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Lỗi khi cập nhật yêu thích: $e'),
+                            content: Text(
+                              'guideDetail.favoriteUpdateError'.tr(
+                                namedArgs: {'err': e.toString()},
+                              ),
+                            ),
                           ),
                         );
                       }
@@ -1176,8 +1180,8 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                   icon: const Icon(Icons.share),
                   onPressed: () {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Đang chuẩn bị link chia sẻ...'),
+                      SnackBar(
+                        content: Text('guideDetail.preparingShare'.tr()),
                       ),
                     );
                   },
@@ -1316,14 +1320,14 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                             color: Colors.amber[800],
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.stars, color: Colors.white, size: 14),
-                              SizedBox(width: 4),
+                              const Icon(Icons.stars, color: Colors.white, size: 14),
+                              const SizedBox(width: 4),
                               Text(
-                                'PREMIUM',
-                                style: TextStyle(
+                                'guideDetail.premiumBadge'.tr(),
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 9,
                                   fontWeight: FontWeight.bold,
@@ -1345,8 +1349,8 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                 children: [
                   Text(
                     widget.article.isPremium
-                        ? 'SƠ ĐỒ MẠCH ĐIỆN (PREMIUM)'
-                        : 'SƠ ĐỒ MẠCH ĐIỆN',
+                        ? 'guideDetail.schematicTitlePremium'.tr()
+                        : 'guideDetail.schematicTitle'.tr(),
                     style: const TextStyle(
                       color: Color(0xFF5A6B8F),
                       fontSize: 12,
@@ -1357,17 +1361,17 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                   if (!_isLocked)
                     GestureDetector(
                       onTap: () => _showFullscreenBlueprint(context),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.fullscreen,
                             color: Color(0xFF388AF6),
                             size: 16,
                           ),
-                          SizedBox(width: 4),
+                          const SizedBox(width: 4),
                           Text(
-                            'Phóng to',
-                            style: TextStyle(
+                            'guideDetail.schematicFullscreen'.tr(),
+                            style: const TextStyle(
                               color: Color(0xFF388AF6),
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -1418,32 +1422,33 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                             Positioned.fill(
                               child: Container(
                                 color: Colors.black.withValues(alpha: 0.4),
-                                child: const Center(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      _PulsatingLock(),
-                                      SizedBox(height: 16),
-                                      Text(
-                                        'SƠ ĐỒ MẠCH ĐIỆN KHÓA',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 14,
-                                          letterSpacing: 1.2,
+                                  child: Center(
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const _PulsatingLock(),
+                                        const SizedBox(height: 16),
+                                        Text(
+                                          'guideDetail.schematicLocked'.tr(),
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14,
+                                            letterSpacing: 1.2,
+                                          ),
                                         ),
-                                      ),
-                                      SizedBox(height: 4),
-                                      Text(
-                                        'Nâng cấp VIP để mở khóa',
-                                        style: TextStyle(
-                                          color: Colors.white70,
-                                          fontSize: 12,
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'guideDetail.schematicLockedCta'.tr(),
+                                          style: const TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 12,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
-                                ),
                               ),
                             ),
                           ],
@@ -1472,10 +1477,10 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                                         );
                                       },
                                   errorBuilder: (context, error, stackTrace) {
-                                    return const Center(
+                                    return Center(
                                       child: Text(
-                                        'Lỗi tải hình ảnh',
-                                        style: TextStyle(
+                                        'guideDetail.errorDiagram'.tr(),
+                                        style: const TextStyle(
                                           color: Colors.redAccent,
                                         ),
                                       ),
@@ -1496,9 +1501,9 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'QUY TRÌNH HƯỚNG DẪN XỬ LÝ',
-                          style: TextStyle(
+                        Text(
+                          'guideDetail.sectionStepsTitle'.tr(),
+                          style: const TextStyle(
                             color: Color(0xFF5A6B8F),
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -1575,23 +1580,23 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                                     size: 32,
                                   ),
                                   const SizedBox(width: 16),
-                                  const Expanded(
+                                  Expanded(
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          'Yêu cầu nâng cấp VIP',
-                                          style: TextStyle(
+                                          'guideDetail.vipCtaTitle'.tr(),
+                                          style: const TextStyle(
                                             color: Colors.white,
                                             fontWeight: FontWeight.bold,
                                             fontSize: 15,
                                           ),
                                         ),
-                                        SizedBox(height: 4),
+                                        const SizedBox(height: 4),
                                         Text(
-                                          'Xem toàn bộ hướng dẫn sửa chữa & sơ đồ điện.',
-                                          style: TextStyle(
+                                          'guideDetail.vipCtaSubtitle'.tr(),
+                                          style: const TextStyle(
                                             color: Colors.white70,
                                             fontSize: 12,
                                           ),
@@ -1620,9 +1625,9 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                                       AppRoutes.paywall,
                                     );
                                   },
-                                  child: const Text(
-                                    'Nâng cấp VIP ngay',
-                                    style: TextStyle(
+                                  child: Text(
+                                    'guideDetail.vipCtaButton'.tr(),
+                                    style: const TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.bold,
                                     ),

@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/routes/app_routes.dart';
+import '../../l10n/locale_settings_screen.dart';
 import '../../providers/user_provider.dart';
 import '../../models/user_model.dart';
 
@@ -40,7 +41,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final newName = _nameController.text.trim();
     if (newName.isEmpty) {
       setState(() {
-        _errorMessage = 'Tên hiển thị không được bỏ trống';
+        _errorMessage = 'profile.nameEmptyError'.tr();
         _successMessage = null;
       });
       return;
@@ -56,12 +57,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       await ref.read(userProfileServiceProvider).updateDisplayName(newName);
       if (!mounted) return;
       setState(() {
-        _successMessage = 'Cập nhật thông tin thành công!';
+        _successMessage = 'profile.updateSuccess'.tr();
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'Cập nhật thất bại. Vui lòng thử lại.';
+        _errorMessage = 'profile.updateFailed'.tr();
       });
     } finally {
       if (mounted) {
@@ -77,15 +78,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       await ref.read(userProfileServiceProvider).updateAvatarColor(colorName);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Đã cập nhật màu sắc ảnh đại diện!'),
-          duration: Duration(seconds: 1),
+        SnackBar(
+          content: Text('profile.avatarColorUpdated'.tr()),
+          duration: const Duration(seconds: 1),
         ),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Không thể đổi màu ảnh đại diện.')),
+        SnackBar(content: Text('profile.avatarColorFailed'.tr())),
       );
     }
   }
@@ -95,18 +96,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.bgSecondary,
-        title: const Text(
-          'Xóa tài khoản?',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        title: Text(
+          'profile.deleteAccountTitle'.tr(),
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
-        content: const Text(
-          'Hành động này không thể hoàn tác. Mọi dữ liệu đã lưu, lịch sử và đăng ký VIP của bạn sẽ bị xóa vĩnh viễn.',
-          style: TextStyle(color: AppColors.textSecondary),
+        content: Text(
+          'profile.deleteAccountWarning'.tr(),
+          style: const TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Hủy', style: TextStyle(color: Colors.grey)),
+            child: Text(
+              'common.cancel'.tr(),
+              style: const TextStyle(color: Colors.grey),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red[800]),
@@ -114,9 +118,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               Navigator.pop(context); // Close dialog
               _executeDeleteAccount();
             },
-            child: const Text(
-              'Xác nhận xóa',
-              style: TextStyle(color: Colors.white),
+            child: Text(
+              'profile.confirmDelete'.tr(),
+              style: const TextStyle(color: Colors.white),
             ),
           ),
         ],
@@ -138,20 +142,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         context: context,
         builder: (context) => AlertDialog(
           backgroundColor: AppColors.bgSecondary,
-          title: const Text(
-            'Yêu cầu đăng nhập lại',
-            style: TextStyle(color: Colors.white),
+          title: Text(
+            'profile.reloginRequired'.tr(),
+            style: const TextStyle(color: Colors.white),
           ),
           content: Text(
-            e.toString().contains('đăng nhập lại')
-                ? 'Để thực hiện thao tác nhạy cảm này, vui lòng đăng xuất và đăng nhập lại tài khoản của bạn.'
-                : 'Đã có lỗi xảy ra: ${e.toString()}',
+            e.toString().contains('profile.reloginRequired'.tr())
+                ? 'profile.reloginHint'.tr()
+                : 'error.genericWithDetail'.tr(
+                    namedArgs: {'err': e.toString()},
+                  ),
             style: const TextStyle(color: AppColors.textSecondary),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('OK', style: TextStyle(color: Colors.white)),
+              child: Text(
+                'common.ok'.tr(),
+                style: const TextStyle(color: Colors.white),
+              ),
             ),
           ],
         ),
@@ -190,9 +199,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Trang cá nhân',
-          style: TextStyle(
+        title: Text(
+          'profile.title'.tr(),
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -203,10 +212,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       body: userAsync.when(
         data: (user) {
           if (user == null) {
-            return const Center(
+            return Center(
               child: Text(
-                'Vui lòng đăng nhập để xem thông tin.',
-                style: TextStyle(color: Colors.white),
+                'profile.pleaseLogin'.tr(),
+                style: const TextStyle(color: Colors.white),
               ),
             );
           }
@@ -226,7 +235,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
           final expiryText = user.premiumExpiry != null
               ? DateFormat('dd/MM/yyyy').format(user.premiumExpiry!)
-              : 'Vĩnh viễn';
+              : 'profile.lifetime'.tr();
 
           return SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
@@ -287,9 +296,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 const SizedBox(height: 24),
 
                 // Choose Avatar Preset
-                const Text(
-                  'CHỌN MÀU ĐẠI DIỆN',
-                  style: TextStyle(
+                Text(
+                  'profile.chooseAvatarColor'.tr(),
+                  style: const TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -363,8 +372,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             children: [
                               Text(
                                 user.isPremium
-                                    ? 'Tài khoản Premium (VIP)'
-                                    : 'Tài khoản Miễn phí',
+                                    ? 'profile.vipAccount'.tr()
+                                    : 'profile.freeAccount'.tr(),
                                 style: TextStyle(
                                   color: user.isPremium
                                       ? Colors.amber
@@ -376,8 +385,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 user.isPremium
-                                    ? 'Hết hạn ngày: $expiryText'
-                                    : 'Nâng cấp để mở khóa mọi tài liệu kỹ thuật.',
+                                    ? 'profile.expiryOn'.tr(
+                                        namedArgs: {'date': expiryText},
+                                      )
+                                    : 'profile.upgradeHint'.tr(),
                                 style: const TextStyle(
                                   color: AppColors.textSecondary,
                                   fontSize: 12,
@@ -399,7 +410,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
-                            user.isPremium ? 'Quản lý' : 'Nâng cấp',
+                            user.isPremium ? 'common.manage'.tr() : 'common.upgrade'.tr(),
                             style: TextStyle(
                               color: user.isPremium
                                   ? Colors.amber
@@ -416,9 +427,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 const SizedBox(height: 32),
 
                 // Information Form
-                const Text(
-                  'THÔNG TIN TÀI KHOẢN',
-                  style: TextStyle(
+                Text(
+                  'profile.accountInfo'.tr(),
+                  style: const TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -435,9 +446,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // Email Address (Read-only)
-                      const Text(
-                        'Email đăng ký',
-                        style: TextStyle(
+                      Text(
+                        'profile.emailLabel'.tr(),
+                        style: const TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 12,
                         ),
@@ -454,9 +465,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       const Divider(height: 32, color: AppColors.divider),
 
                       // Display Name Input
-                      const Text(
-                        'Tên hiển thị',
-                        style: TextStyle(
+                      Text(
+                        'profile.displayNameLabel'.tr(),
+                        style: const TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 12,
                         ),
@@ -469,7 +480,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           fontSize: 15,
                         ),
                         decoration: InputDecoration(
-                          hintText: 'Nhập tên hiển thị...',
+                          hintText: 'profile.displayNameHint'.tr(),
                           hintStyle: const TextStyle(
                             color: AppColors.textMuted,
                           ),
@@ -547,13 +558,62 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               strokeWidth: 2,
                             ),
                           )
-                        : const Text(
-                            'Lưu thay đổi',
-                            style: TextStyle(
+                        : Text(
+                            'common.save'.tr(),
+                            style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
+                  ),
+                ),
+                const SizedBox(height: 32),
+
+                // Preferences section
+                const Text(
+                  'TÙY CHỌN',
+                  style: TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.bgCard,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.language,
+                      color: Colors.white70,
+                    ),
+                    title: Text(
+                      'settings.language'.tr(),
+                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                    ),
+                    subtitle: Text(
+                      context.locale.languageCode == 'vi'
+                          ? 'settings.languageVietnamese'.tr()
+                          : 'settings.languageEnglish'.tr(),
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                    trailing: const Icon(
+                      Icons.arrow_forward_ios,
+                      size: 14,
+                      color: AppColors.textMuted,
+                    ),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const LocaleSettingsScreen(),
+                        ),
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(height: 32),

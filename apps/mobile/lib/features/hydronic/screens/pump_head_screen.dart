@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,8 +85,8 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Pump Head Calculator',
+        title: Text(
+          'hydronic.pumpHead.title'.tr(),
           style: TextStyle(
             color: Colors.white,
             fontSize: 18,
@@ -96,8 +97,8 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
         actions: [
           IconButton(
             tooltip: state.unit == UnitSystem.imperial
-                ? 'Switch to Metric'
-                : 'Switch to Imperial',
+                ? 'hydronic.pumpHead.tooltipSwitchToMetric'.tr()
+                : 'hydronic.pumpHead.tooltipSwitchToImperial'.tr(),
             icon: const Icon(Icons.swap_horiz, color: Colors.white),
             onPressed: () {
               notifier.onUnitToggled();
@@ -105,7 +106,7 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
             },
           ),
           IconButton(
-            tooltip: 'Reset',
+            tooltip: 'hydronic.pumpHead.tooltipReset'.tr(),
             icon: const Icon(Icons.refresh, color: Colors.white),
             onPressed: () {
               notifier.reset();
@@ -162,10 +163,10 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
     if (result == null) {
       return _card(
         color: AppColors.bgSecondary,
-        child: const Padding(
-          padding: EdgeInsets.all(20),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
           child: Text(
-            'Nhập thông số hợp lệ để tính cột áp bơm.',
+            'hydronic.pumpHead.emptyInputs'.tr(),
             style: TextStyle(color: Colors.white70, fontSize: 14),
           ),
         ),
@@ -179,8 +180,8 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Total Dynamic Head (TDH)',
+            Text(
+              'hydronic.pumpHead.resultTdh'.tr(),
               style: TextStyle(
                 color: Colors.white70,
                 fontSize: 13,
@@ -358,26 +359,31 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
     required String headUnit,
   }) {
     return _section(
-      title: 'System Inputs',
+      title: 'hydronic.pumpHead.sectionSystem'.tr(),
       children: [
         _numberField(
-          label: 'Flow Rate ($flowUnit)',
+          label: 'hydronic.pumpHead.fieldFlowRate'.tr(
+            namedArgs: {'unit': flowUnit},
+          ),
           controller: _flowController,
           onChanged: (v) => notifier.onFlowChanged(double.tryParse(v) ?? 0),
           minValue: 0,
           maxValue: 100000,
         ),
         _dropdown<PipeService>(
-          label: 'Service',
+          label: 'hydronic.pumpHead.fieldService'.tr(),
           value: state.service,
           items: PipeService.values,
-          labelFor: HydronicConstants.getServiceNameVi,
+          labelFor: (service) =>
+              HydronicConstants.getServiceName(service, context: context),
           onChanged: notifier.onServiceChanged,
         ),
         _slider(
-          label:
-              'Glycol concentration '
-              '(${(state.glycolConcentration * 100).toStringAsFixed(0)}%)',
+          label: 'hydronic.pumpHead.fieldGlycol'.tr(
+            namedArgs: {
+              'pct': (state.glycolConcentration * 100).toStringAsFixed(0),
+            },
+          ),
           value: state.glycolConcentration,
           min: 0,
           max: 0.4,
@@ -396,31 +402,36 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
     required String lengthUnit,
   }) {
     return _section(
-      title: 'Pipe',
+      title: 'hydronic.pumpHead.sectionPipe'.tr(),
       children: [
         _dropdown<PipeMaterial>(
-          label: 'Material',
+          label: 'hydronic.pumpHead.fieldMaterial'.tr(),
           value: state.material,
           items: PipeMaterial.values,
-          labelFor: HydronicConstants.getMaterialNameVi,
+          labelFor: (material) =>
+              HydronicConstants.getMaterialName(material, context: context),
           onChanged: notifier.onMaterialChanged,
         ),
         _numberField(
-          label: 'Diameter ($diamUnit)',
+          label: 'hydronic.pumpHead.fieldDiameter'.tr(
+            namedArgs: {'unit': diamUnit},
+          ),
           controller: _diameterController,
           onChanged: (v) => notifier.onDiameterChanged(double.tryParse(v) ?? 0),
           minValue: 0,
           maxValue: 1000,
         ),
         _numberField(
-          label: 'Length ($lengthUnit)',
+          label: 'hydronic.pumpHead.fieldLength'.tr(
+            namedArgs: {'unit': lengthUnit},
+          ),
           controller: _lengthController,
           onChanged: (v) => notifier.onLengthChanged(double.tryParse(v) ?? 0),
           minValue: 0,
           maxValue: 100000,
         ),
         _dropdown<FrictionMethod>(
-          label: 'Friction method',
+          label: 'hydronic.pumpHead.fieldFrictionMethod'.tr(),
           value: state.method,
           items: FrictionMethod.values,
           labelFor: _methodLabel,
@@ -436,10 +447,12 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
     required String pressUnit,
   }) {
     return _section(
-      title: 'Static Head',
+      title: 'hydronic.pumpHead.sectionStaticHead'.tr(),
       children: [
         _numberField(
-          label: 'Elevation difference ($headUnit)',
+          label: 'hydronic.pumpHead.fieldElevation'.tr(
+            namedArgs: {'unit': headUnit},
+          ),
           controller: _staticHeadController,
           onChanged: (v) =>
               notifier.onStaticHeadChanged(double.tryParse(v) ?? 0),
@@ -447,7 +460,9 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
           maxValue: 1000,
         ),
         _numberField(
-          label: 'Suction pressure ($pressUnit)',
+          label: 'hydronic.pumpHead.fieldSuction'.tr(
+            namedArgs: {'unit': pressUnit},
+          ),
           controller: _suctionController,
           onChanged: (v) =>
               notifier.onSuctionPressureChanged(double.tryParse(v) ?? 0),
@@ -455,7 +470,9 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
           maxValue: 1000,
         ),
         _numberField(
-          label: 'Discharge pressure ($pressUnit)',
+          label: 'hydronic.pumpHead.fieldDischarge'.tr(
+            namedArgs: {'unit': pressUnit},
+          ),
           controller: _dischargeController,
           onChanged: (v) =>
               notifier.onDischargePressureChanged(double.tryParse(v) ?? 0),
@@ -472,7 +489,7 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
     state,
   ) {
     return _section(
-      title: 'Fittings (optional)',
+      title: 'hydronic.pumpHead.sectionFittings'.tr(),
       children: [
         Wrap(
           spacing: 8,
@@ -500,7 +517,7 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
             alignment: Alignment.centerRight,
             child: TextButton(
               onPressed: notifier.clearFittings,
-              child: const Text('Clear all'),
+              child: Text('hydronic.pumpHead.clearAll'.tr()),
             ),
           ),
         const SizedBox(height: 8),
@@ -509,7 +526,7 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
             Expanded(
               child: ElevatedButton.icon(
                 icon: const Icon(Icons.add, size: 18),
-                label: const Text('Add fitting'),
+                label: Text('hydronic.pumpHead.addFitting'.tr()),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.bgCard,
                   foregroundColor: Colors.white,
@@ -533,8 +550,8 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
           builder: (ctx, setState) {
             return AlertDialog(
               backgroundColor: AppColors.bgSecondary,
-              title: const Text(
-                'Add fitting',
+              title: Text(
+                'hydronic.pumpHead.addFittingDialogTitle'.tr(),
                 style: TextStyle(color: Colors.white),
               ),
               content: Column(
@@ -543,8 +560,8 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
                   DropdownButtonFormField<FittingType>(
                     initialValue: selected,
                     dropdownColor: AppColors.bgSecondary,
-                    decoration: const InputDecoration(
-                      labelText: 'Fitting type',
+                    decoration: InputDecoration(
+                      labelText: 'hydronic.pumpHead.addFittingTypeLabel'.tr(),
                       labelStyle: TextStyle(color: Colors.white70),
                     ),
                     style: const TextStyle(color: Colors.white),
@@ -567,8 +584,8 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
                   TextField(
                     keyboardType: TextInputType.number,
                     style: const TextStyle(color: Colors.white),
-                    decoration: const InputDecoration(
-                      labelText: 'Count',
+                    decoration: InputDecoration(
+                      labelText: 'hydronic.pumpHead.addFittingCountLabel'.tr(),
                       labelStyle: TextStyle(color: Colors.white70),
                     ),
                     controller: TextEditingController(text: '$count'),
@@ -582,14 +599,14 @@ class _PumpHeadScreenState extends ConsumerState<PumpHeadScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(ctx).pop(),
-                  child: const Text('Cancel'),
+                  child: Text('common.cancel'.tr()),
                 ),
                 ElevatedButton(
                   onPressed: () {
                     notifier.addFitting(selected, count);
                     Navigator.of(ctx).pop();
                   },
-                  child: const Text('Add'),
+                  child: Text('hydronic.pumpHead.add'.tr()),
                 ),
               ],
             );

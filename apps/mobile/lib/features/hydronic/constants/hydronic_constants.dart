@@ -1,4 +1,6 @@
 // No imports needed for this file — all values are self-contained
+import 'package:flutter/widgets.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 /// Service type for velocity limit lookups.
 enum PipeService {
@@ -191,42 +193,183 @@ class HydronicConstants {
   };
 
   // ── Material display names ─────────────────────────────────────
+  /// Localized material name. When a `BuildContext` is available it is
+  /// passed through to `easy_localization` so the user's current locale
+  /// wins. Without a context, returns the Vietnamese fallback label —
+  /// matches the legacy `getMaterialNameVi` behavior so engine callers
+  /// keep working unchanged.
+  static String getMaterialName(
+    PipeMaterial m, {
+    BuildContext? context,
+  }) {
+    final key = 'tools.material.${_materialKey(m)}';
+    if (context != null) {
+      return key.tr(context: context);
+    }
+    return _materialFallbackVi(m);
+  }
+
+  /// Legacy 1-arg material label used by widget callbacks such as
+  /// `labelFor`. Uses the current locale via `easy_localization`'s
+  /// navigator-key fallback when no `BuildContext` is supplied.
   static String getMaterialNameVi(PipeMaterial m) {
+    return 'tools.material.${_materialKey(m)}'.tr();
+  }
+
+  static String _materialFallbackVi(PipeMaterial m) {
     switch (m) {
-      case PipeMaterial.steelGalvanized: return 'Thép mạ kẽm (Galv.)';
-      case PipeMaterial.steelBlack: return 'Thép đen (Black Iron)';
-      case PipeMaterial.copperTypeK: return 'Đồng Type K';
-      case PipeMaterial.copperTypeL: return 'Đồng Type L';
-      case PipeMaterial.copperTypeM: return 'Đồng Type M';
-      case PipeMaterial.pvcSch40: return 'PVC Schedule 40';
-      case PipeMaterial.pvcSch80: return 'PVC Schedule 80';
-      case PipeMaterial.cpvcSch40: return 'CPVC Schedule 40';
-      case PipeMaterial.cpvcSch80: return 'CPVC Schedule 80';
-      case PipeMaterial.pex: return 'PEX';
-      case PipeMaterial.stainless304: return 'Inox 304';
-      case PipeMaterial.stainless316: return 'Inox 316';
+      case PipeMaterial.steelGalvanized:
+        return 'Thép mạ kẽm (Galv.)';
+      case PipeMaterial.steelBlack:
+        return 'Thép đen (Black Iron)';
+      case PipeMaterial.copperTypeK:
+        return 'Đồng Type K';
+      case PipeMaterial.copperTypeL:
+        return 'Đồng Type L';
+      case PipeMaterial.copperTypeM:
+        return 'Đồng Type M';
+      case PipeMaterial.pvcSch40:
+        return 'PVC Schedule 40';
+      case PipeMaterial.pvcSch80:
+        return 'PVC Schedule 80';
+      case PipeMaterial.cpvcSch40:
+        return 'CPVC Schedule 40';
+      case PipeMaterial.cpvcSch80:
+        return 'CPVC Schedule 80';
+      case PipeMaterial.pex:
+        return 'PEX';
+      case PipeMaterial.stainless304:
+        return 'Inox 304';
+      case PipeMaterial.stainless316:
+        return 'Inox 316';
     }
   }
 
+  static String _materialKey(PipeMaterial m) {
+    switch (m) {
+      case PipeMaterial.steelGalvanized:
+        return 'steelGalv';
+      case PipeMaterial.steelBlack:
+        return 'steelBlack';
+      case PipeMaterial.copperTypeK:
+        return 'copperK';
+      case PipeMaterial.copperTypeL:
+        return 'copperL';
+      case PipeMaterial.copperTypeM:
+        return 'copperM';
+      case PipeMaterial.pvcSch40:
+        return 'pvcSch40';
+      case PipeMaterial.pvcSch80:
+        return 'pvcSch80';
+      case PipeMaterial.cpvcSch40:
+        return 'cpvcSch40';
+      case PipeMaterial.cpvcSch80:
+        return 'cpvcSch80';
+      case PipeMaterial.pex:
+        return 'pex';
+      case PipeMaterial.stainless304:
+        return 'stainless304';
+      case PipeMaterial.stainless316:
+        return 'stainless316';
+    }
+  }
+
+  // ── Service display names ──────────────────────────────────────
+  static String getServiceName(PipeService s, {BuildContext? context}) {
+    final key = 'tools.service.${_serviceKey(s)}';
+    if (context != null) {
+      return key.tr(context: context);
+    }
+    return _serviceFallbackVi(s);
+  }
+
+  /// Legacy 1-arg service label used by widget callbacks such as
+  /// `labelFor`. Uses the current locale via `easy_localization`'s
+  /// navigator-key fallback.
   static String getServiceNameVi(PipeService s) {
+    return 'tools.service.${_serviceKey(s)}'.tr();
+  }
+
+  static String _serviceFallbackVi(PipeService s) {
     switch (s) {
-      case PipeService.hotWaterHeating: return 'Nước nóng sưởi';
-      case PipeService.chilledWater: return 'Nước lạnh';
-      case PipeService.condenserWater: return 'Nước giàn ngưng';
-      case PipeService.boilerFeed: return 'Nước cấp lò hơi';
-      case PipeService.steamCondensate: return 'Nước ngưng hơi';
-      case PipeService.serviceWater: return 'Nước sinh hoạt';
-      case PipeService.glycol20: return 'Glycol 20%';
-      case PipeService.glycol30: return 'Glycol 30%';
-      case PipeService.glycol40: return 'Glycol 40%';
+      case PipeService.hotWaterHeating:
+        return 'Nước nóng sưởi';
+      case PipeService.chilledWater:
+        return 'Nước lạnh';
+      case PipeService.condenserWater:
+        return 'Nước giàn ngưng';
+      case PipeService.boilerFeed:
+        return 'Nước cấp lò hơi';
+      case PipeService.steamCondensate:
+        return 'Nước ngưng hơi';
+      case PipeService.serviceWater:
+        return 'Nước sinh hoạt';
+      case PipeService.glycol20:
+        return 'Glycol 20%';
+      case PipeService.glycol30:
+        return 'Glycol 30%';
+      case PipeService.glycol40:
+        return 'Glycol 40%';
     }
   }
 
+  static String _serviceKey(PipeService s) {
+    switch (s) {
+      case PipeService.hotWaterHeating:
+        return 'hotWaterHeating';
+      case PipeService.chilledWater:
+        return 'chilledWater';
+      case PipeService.condenserWater:
+        return 'condenserWater';
+      case PipeService.boilerFeed:
+        return 'boilerFeed';
+      case PipeService.steamCondensate:
+        return 'steamCondensate';
+      case PipeService.serviceWater:
+        return 'serviceWater';
+      case PipeService.glycol20:
+        return 'glycol20';
+      case PipeService.glycol30:
+        return 'glycol30';
+      case PipeService.glycol40:
+        return 'glycol40';
+    }
+  }
+
+  // ── Regime display names ───────────────────────────────────────
+  static String getRegimeName(FlowRegime r, {BuildContext? context}) {
+    final key = 'tools.regime.${_regimeKey(r)}';
+    if (context != null) {
+      return key.tr(context: context);
+    }
+    return _regimeFallbackVi(r);
+  }
+
+  /// Legacy 1-arg regime label. Uses the current locale via
+  /// `easy_localization`'s navigator-key fallback.
   static String getRegimeNameVi(FlowRegime r) {
+    return 'tools.regime.${_regimeKey(r)}'.tr();
+  }
+
+  static String _regimeFallbackVi(FlowRegime r) {
     switch (r) {
-      case FlowRegime.laminar: return 'Dòng Laminar (Re < 2300)';
-      case FlowRegime.transitional: return 'Dòng Chuyển tiếp (2300 < Re < 4000)';
-      case FlowRegime.turbulent: return 'Dòng Turbulent (Re > 4000)';
+      case FlowRegime.laminar:
+        return 'Dòng Laminar (Re < 2300)';
+      case FlowRegime.transitional:
+        return 'Dòng Chuyển tiếp (2300 < Re < 4000)';
+      case FlowRegime.turbulent:
+        return 'Dòng Turbulent (Re > 4000)';
+    }
+  }
+
+  static String _regimeKey(FlowRegime r) {
+    switch (r) {
+      case FlowRegime.laminar:
+        return 'laminar';
+      case FlowRegime.transitional:
+        return 'transitional';
+      case FlowRegime.turbulent:
+        return 'turbulent';
     }
   }
 

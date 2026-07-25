@@ -53,13 +53,13 @@ final entitlementStatusProvider = FutureProvider<EntitlementStatus?>((
     // Determine period label from productId suffix
     String? period;
     if (productId.contains('monthly') || productId.contains('month')) {
-      period = '1 tháng';
+      period = 'subscription.periodMonthly'.tr();
     } else if (productId.contains('quarterly')) {
-      period = '3 tháng';
+      period = 'subscription.periodQuarterly'.tr();
     } else if (productId.contains('yearly') || productId.contains('annual')) {
-      period = '12 tháng';
+      period = 'subscription.periodAnnual'.tr();
     } else if (productId.contains('lifetime')) {
-      period = 'Vĩnh viễn';
+      period = 'subscription.periodLifetime'.tr();
     } else {
       period = null;
     }
@@ -102,15 +102,15 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
 
     if (restored) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Đã khôi phục giao dịch thành công!'),
+        SnackBar(
+          content: Text('paywall.successRestore'.tr()),
           backgroundColor: Colors.green,
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Không tìm thấy giao dịch nào để khôi phục.'),
+        SnackBar(
+          content: Text('paywall.noRestore'.tr()),
           backgroundColor: Colors.orange,
         ),
       );
@@ -130,9 +130,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
     } else {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Không thể mở Google Play. Vui lòng quản lý trong ứng dụng Google Play.',
+            'subscription.playStoreError'.tr(),
           ),
           backgroundColor: Colors.orange,
         ),
@@ -157,9 +157,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Quản lý VIP',
-          style: TextStyle(
+        title: Text(
+          'subscription.title'.tr(),
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -203,18 +203,18 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          const Text(
-            'Bạn chưa đăng ký VIP',
-            style: TextStyle(
+          Text(
+            'subscription.notSubscribed'.tr(),
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 20,
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Nâng cấp ngay để mở khóa toàn bộ công cụ kỹ thuật chuyên nghiệp.',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+          Text(
+            'subscription.notSubscribedSubtitle'.tr(),
+            style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 32),
@@ -232,9 +232,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               ),
               onPressed: () =>
                   Navigator.pushReplacementNamed(context, AppRoutes.paywall),
-              child: const Text(
-                'Nâng cấp VIP ngay',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              child: Text(
+                'subscription.upgradeNow'.tr(),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
           ),
@@ -251,9 +251,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                     ),
                   )
                 : const Icon(Icons.restore, color: Colors.white54, size: 18),
-            label: const Text(
-              'Khôi phục giao dịch',
-              style: TextStyle(color: Colors.white54, fontSize: 13),
+            label: Text(
+              'paywall.restore'.tr(),
+              style: const TextStyle(color: Colors.white54, fontSize: 13),
             ),
           ),
         ],
@@ -264,7 +264,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
   Widget _buildActiveSubscription(EntitlementStatus status) {
     final expiryText = status.expiryDate != null
         ? DateFormat('dd/MM/yyyy').format(status.expiryDate!)
-        : 'Vĩnh viễn';
+        : 'subscription.lifetime'.tr();
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -280,14 +280,14 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                 borderRadius: BorderRadius.circular(30),
                 border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.stars, color: Colors.amber, size: 18),
-                  SizedBox(width: 8),
+                  const Icon(Icons.stars, color: Colors.amber, size: 18),
+                  const SizedBox(width: 8),
                   Text(
-                    'TÀI KHOẢN VIP',
-                    style: TextStyle(
+                    'subscription.vipBadge'.tr(),
+                    style: const TextStyle(
                       color: Colors.amber,
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
@@ -315,14 +315,14 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               children: [
                 _buildStatusRow(
                   icon: Icons.calendar_today,
-                  label: 'Ngày hết hạn',
+                  label: 'subscription.expiryDate'.tr(),
                   value: expiryText,
                   valueColor: status.willRenew ? Colors.white : Colors.amber,
                 ),
                 const Divider(color: AppColors.divider, height: 28),
                 _buildStatusRow(
                   icon: Icons.repeat,
-                  label: 'Chu kỳ',
+                  label: 'subscription.period'.tr(),
                   value: status.subscriptionPeriod ?? '—',
                   valueColor: Colors.white,
                 ),
@@ -330,16 +330,18 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   const Divider(color: AppColors.divider, height: 28),
                   _buildStatusRow(
                     icon: Icons.hourglass_bottom,
-                    label: 'Trạng thái',
-                    value: 'Đang dùng thử',
+                    label: 'subscription.status'.tr(),
+                    value: 'subscription.trialStatus'.tr(),
                     valueColor: Colors.greenAccent,
                   ),
                 ],
                 const Divider(color: AppColors.divider, height: 28),
                 _buildStatusRow(
                   icon: status.willRenew ? Icons.autorenew : Icons.pause_circle,
-                  label: 'Tự động gia hạn',
-                  value: status.willRenew ? 'Bật' : 'Tắt',
+                  label: 'subscription.autoRenew'.tr(),
+                  value: status.willRenew
+                      ? 'subscription.enabled'.tr()
+                      : 'subscription.disabled'.tr(),
                   valueColor: status.willRenew
                       ? Colors.greenAccent
                       : Colors.orangeAccent,
@@ -368,7 +370,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Gói của bạn sẽ tự động gia hạn vào ngày $expiryText.',
+                      'subscription.renewalNotice'.tr(
+                        namedArgs: {'date': expiryText},
+                      ),
                       style: const TextStyle(
                         color: Colors.greenAccent,
                         fontSize: 12,
@@ -386,18 +390,18 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.orange.withValues(alpha: 0.2)),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.warning_amber,
                     color: Colors.orangeAccent,
                     size: 18,
                   ),
-                  SizedBox(width: 10),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Gói của bạn sẽ không tự động gia hạn. Hãy nâng cấp lên để tiếp tục sử dụng VIP.',
-                      style: TextStyle(
+                      'subscription.notRenewingNotice'.tr(),
+                      style: const TextStyle(
                         color: Colors.orangeAccent,
                         fontSize: 12,
                       ),
@@ -414,18 +418,18 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.blue.withValues(alpha: 0.2)),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.hourglass_bottom,
                     color: Colors.lightBlueAccent,
                     size: 18,
                   ),
-                  SizedBox(width: 10),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Bạn đang trong thời gian dùng thử. Đăng ký để tiếp tục sử dụng VIP.',
-                      style: TextStyle(
+                      'subscription.trialNotice'.tr(),
+                      style: const TextStyle(
                         color: Colors.lightBlueAccent,
                         fontSize: 12,
                       ),
@@ -452,9 +456,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               ),
               onPressed: () =>
                   Navigator.pushReplacementNamed(context, AppRoutes.paywall),
-              child: const Text(
-                'Đổi sang gói khác',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              child: Text(
+                'subscription.changePlan'.tr(),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
           ),
@@ -474,9 +478,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               ),
               onPressed: _openPlayStoreSubscription,
               icon: const Icon(Icons.settings, size: 18),
-              label: const Text(
-                'Quản lý qua Google Play',
-                style: TextStyle(fontSize: 14),
+              label: Text(
+                'subscription.manageViaPlay'.tr(),
+                style: const TextStyle(fontSize: 14),
               ),
             ),
           ),
@@ -495,9 +499,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                     ),
                   )
                 : const Icon(Icons.restore, color: Colors.white54, size: 18),
-            label: const Text(
-              'Khôi phục giao dịch',
-              style: TextStyle(color: Colors.white54, fontSize: 13),
+            label: Text(
+              'paywall.restore'.tr(),
+              style: const TextStyle(color: Colors.white54, fontSize: 13),
             ),
           ),
 
@@ -510,9 +514,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               GestureDetector(
                 onTap: () =>
                     Navigator.pushNamed(context, AppRoutes.privacyPolicy),
-                child: const Text(
-                  'Chính sách bảo mật',
-                  style: TextStyle(color: Colors.white30, fontSize: 12),
+                child: Text(
+                  'paywall.privacyPolicy'.tr(),
+                  style: const TextStyle(color: Colors.white30, fontSize: 12),
                 ),
               ),
               const Text(
@@ -521,16 +525,16 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               ),
               GestureDetector(
                 onTap: () => Navigator.pushNamed(context, AppRoutes.terms),
-                child: const Text(
-                  'Điều khoản sử dụng',
-                  style: TextStyle(color: Colors.white30, fontSize: 12),
+                child: Text(
+                  'paywall.termsOfService'.tr(),
+                  style: const TextStyle(color: Colors.white30, fontSize: 12),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            'Thanh toán qua Google Play.',
+            'subscription.googlePlayNote'.tr(),
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.2),
               fontSize: 11,
@@ -582,15 +586,15 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           children: [
             const Icon(Icons.error_outline, color: Colors.amber, size: 48),
             const SizedBox(height: 16),
-            const Text(
-              'Không tải được thông tin thuê bao',
-              style: TextStyle(color: Colors.white, fontSize: 16),
+            Text(
+              'subscription.loadErrorTitle'.tr(),
+              style: const TextStyle(color: Colors.white, fontSize: 16),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Vui lòng kiểm tra kết nối mạng và thử lại.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            Text(
+              'subscription.loadErrorHint'.tr(),
+              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
@@ -603,7 +607,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                 ),
               ),
               onPressed: () => ref.invalidate(entitlementStatusProvider),
-              child: const Text('Thử lại'),
+              child: Text('common.retry'.tr()),
             ),
           ],
         ),

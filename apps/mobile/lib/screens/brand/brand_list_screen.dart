@@ -32,7 +32,7 @@ class BrandListScreen extends ConsumerWidget {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'Chọn Hãng sản xuất'.tr(),
+          'brandList.title'.tr(),
           style: const TextStyle(
             color: Colors.white,
             fontSize: 20,
@@ -66,7 +66,7 @@ class BrandListScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Chưa có hãng nào cho danh mục này'.tr(),
+                        'brandList.empty'.tr(),
                         style: const TextStyle(
                           color: Color(0xFF94A3B8),
                           fontSize: 16,
@@ -100,7 +100,7 @@ class BrandListScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Chọn thương hiệu thiết bị của bạn'.tr(),
+                          'brandList.subtitle'.tr(),
                           style: const TextStyle(
                             color: Color(0xFF94A3B8),
                             fontSize: 14,
@@ -140,7 +140,7 @@ class BrandListScreen extends ConsumerWidget {
             ),
             error: (err, stack) => Center(
               child: Text(
-                'Lỗi tải danh mục hãng'.tr(),
+                'brandList.errorLoadBrands'.tr(),
                 style: const TextStyle(color: Colors.redAccent),
               ),
             ),
@@ -150,7 +150,7 @@ class BrandListScreen extends ConsumerWidget {
             const Center(child: CircularProgressIndicator(color: Colors.blue)),
         error: (err, stack) => Center(
           child: Text(
-            'Lỗi tải dữ liệu bài viết'.tr(),
+            'brandList.errorLoadArticles'.tr(),
             style: const TextStyle(color: Colors.redAccent),
           ),
         ),

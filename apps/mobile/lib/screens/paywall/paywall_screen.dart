@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/routes/app_routes.dart';
@@ -60,7 +61,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _error = 'Không tải được thông tin gói VIP.';
+        _error = 'paywall.loadingFailed'.tr();
       });
     }
   }
@@ -86,8 +87,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       await RevenueCatService.instance.purchase(_selectedPackage!);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Nâng cấp VIP thành công! Cảm ơn bạn.'),
+        SnackBar(
+          content: Text('paywall.successUpgrade'.tr()),
           backgroundColor: Colors.green,
         ),
       );
@@ -99,7 +100,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           e.message?.toLowerCase().contains('cancel') == true;
       if (!isCancelled) {
         setState(() {
-          _error = 'Mua hàng thất bại: ${e.message}';
+          _error = 'paywall.purchaseError'.tr(
+            namedArgs: {'msg': e.message ?? ''},
+          );
           _isPurchasing = false;
         });
       } else {
@@ -108,7 +111,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Đã xảy ra lỗi: $e';
+        _error = 'paywall.genericError'.tr(namedArgs: {'err': e.toString()});
         _isPurchasing = false;
       });
     }
@@ -125,16 +128,16 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
     if (restored) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Đã khôi phục giao dịch thành công!'),
+        SnackBar(
+          content: Text('paywall.successRestore'.tr()),
           backgroundColor: Colors.green,
         ),
       );
       Navigator.of(context).pop(true);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Không tìm thấy giao dịch nào để khôi phục.'),
+        SnackBar(
+          content: Text('paywall.noRestore'.tr()),
           backgroundColor: Colors.orange,
         ),
       );
@@ -174,13 +177,16 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   }
 
   Widget _buildLoading() {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircularProgressIndicator(color: Colors.amber),
-          SizedBox(height: 16),
-          Text('Đang tải gói VIP...', style: TextStyle(color: Colors.white70)),
+          const CircularProgressIndicator(color: Colors.amber),
+          const SizedBox(height: 16),
+          Text(
+            'paywall.loadingVip'.tr(),
+            style: const TextStyle(color: Colors.white70),
+          ),
         ],
       ),
     );
@@ -195,9 +201,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           children: [
             const Icon(Icons.error_outline, color: Colors.amber, size: 56),
             const SizedBox(height: 16),
-            const Text(
-              'Không tải được gói VIP',
-              style: TextStyle(
+            Text(
+              'paywall.loadErrorTitle'.tr(),
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -205,9 +211,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Vui lòng kiểm tra kết nối mạng và thử lại.',
-              style: TextStyle(color: Colors.white60),
+            Text(
+              'paywall.loadErrorHint'.tr(),
+              style: const TextStyle(color: Colors.white60),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
@@ -227,7 +233,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                 setState(() => _isLoading = true);
                 _loadData();
               },
-              child: const Text('Thử lại'),
+              child: Text('common.retry'.tr()),
             ),
           ],
         ),
@@ -287,14 +293,14 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.stars, color: Colors.amber, size: 16),
-                SizedBox(width: 6),
+                const Icon(Icons.stars, color: Colors.amber, size: 16),
+                const SizedBox(width: 6),
                 Text(
-                  'VIP PREMIUM',
-                  style: TextStyle(
+                  'paywall.badgeVip'.tr(),
+                  style: const TextStyle(
                     color: Colors.amber,
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
@@ -307,8 +313,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           const SizedBox(height: 16),
           Text(
             featuredPlan != null
-                ? 'Mở khóa ${featuredPlan.name}'
-                : 'Mở khóa toàn bộ\ncông cụ kỹ thuật',
+                ? 'paywall.unlockPlan'.tr(namedArgs: {'name': featuredPlan.name})
+                : 'paywall.unlockDefault'.tr(),
             style: const TextStyle(
               color: Colors.white,
               fontSize: 24,
@@ -319,8 +325,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            featuredPlan?.description ??
-                'Truy cập không giới hạn tất cả công cụ, sơ đồ mạch điện và tài liệu kỹ thuật chuyên nghiệp.',
+            featuredPlan?.description ?? 'paywall.planDefaultDesc'.tr(),
             style: const TextStyle(
               color: Colors.white60,
               fontSize: 14,
@@ -345,11 +350,11 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     final benefits = allFeatures.isNotEmpty
         ? allFeatures.take(5).toList()
         : [
-            'Tất cả công cụ chuyên nghiệp',
-            'Sơ đồ mạch điện đầy đủ',
-            'Tài liệu kỹ thuật PDF',
-            'Lịch sử tính toán',
-            'Dùng offline',
+            'paywall.fallbackBenefit1'.tr(),
+            'paywall.fallbackBenefit2'.tr(),
+            'paywall.fallbackBenefit3'.tr(),
+            'paywall.fallbackBenefit4'.tr(),
+            'paywall.fallbackBenefit5'.tr(),
           ];
 
     final benefitIcons = [
@@ -384,9 +389,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Chọn gói VIP',
-          style: TextStyle(
+        Text(
+          'paywall.selectPackage'.tr(),
+          style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,
             fontSize: 15,
@@ -504,14 +509,14 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                                   color: themeColor.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: const Text(
-                                  'PHỔ BIẾN',
-                                  style: TextStyle(
-                                    color: Colors.amber,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                              child: Text(
+                                'paywall.popularBadge'.tr(),
+                                style: const TextStyle(
+                                  color: Colors.amber,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
                                 ),
+                              ),
                               ),
                             ],
                           ],
@@ -596,7 +601,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                   ),
                   children: [
                     TextSpan(
-                      text: hasIntro ? 'Dùng thử & Đăng ký  ' : 'Đăng ký VIP  ',
+                      text: hasIntro
+                          ? 'paywall.tryAndSubscribe'.tr()
+                          : 'paywall.subscribeVip'.tr(),
                     ),
                     TextSpan(
                       text: price.isNotEmpty ? '($price)' : '',
@@ -615,9 +622,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         TextButton.icon(
           onPressed: _isPurchasing ? null : _restore,
           icon: const Icon(Icons.restore, color: Colors.white54, size: 18),
-          label: const Text(
-            'Khôi phục giao dịch',
-            style: TextStyle(color: Colors.white54, fontSize: 13),
+          label: Text(
+            'paywall.restore'.tr(),
+            style: const TextStyle(color: Colors.white54, fontSize: 13),
           ),
         ),
         const SizedBox(height: 4),
@@ -626,9 +633,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           children: [
             GestureDetector(
               onTap: _openPrivacy,
-              child: const Text(
-                'Chính sách bảo mật',
-                style: TextStyle(color: Colors.white38, fontSize: 11),
+              child: Text(
+                'paywall.privacyPolicy'.tr(),
+                style: const TextStyle(color: Colors.white38, fontSize: 11),
               ),
             ),
             const Text(
@@ -637,17 +644,17 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             ),
             GestureDetector(
               onTap: _openTerms,
-              child: const Text(
-                'Điều khoản sử dụng',
-                style: TextStyle(color: Colors.white38, fontSize: 11),
+              child: Text(
+                'paywall.termsOfService'.tr(),
+                style: const TextStyle(color: Colors.white38, fontSize: 11),
               ),
             ),
           ],
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Thanh toán qua Google Play. Hủy bất cứ lúc nào trong cài đặt Google Play.',
-          style: TextStyle(color: Colors.white24, fontSize: 11),
+        Text(
+          'paywall.footerNote'.tr(),
+          style: const TextStyle(color: Colors.white24, fontSize: 11),
           textAlign: TextAlign.center,
         ),
       ],
@@ -692,42 +699,42 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   String _packageLabel(PackageType type) {
     switch (type) {
       case PackageType.weekly:
-        return 'Gói Tuần';
+        return 'paywall.packageWeekly'.tr();
       case PackageType.monthly:
-        return 'Gói Tháng';
+        return 'paywall.packageMonthly'.tr();
       case PackageType.twoMonth:
-        return 'Gói 2 Tháng';
+        return 'paywall.packageTwoMonth'.tr();
       case PackageType.threeMonth:
-        return 'Gói 3 Tháng';
+        return 'paywall.packageThreeMonth'.tr();
       case PackageType.sixMonth:
-        return 'Gói 6 Tháng';
+        return 'paywall.packageSixMonth'.tr();
       case PackageType.annual:
-        return 'Gói Năm';
+        return 'paywall.packageAnnual'.tr();
       case PackageType.lifetime:
-        return 'Gói Vĩnh viễn';
+        return 'paywall.packageLifetime'.tr();
       case PackageType.custom:
-        return 'Gói Tùy chỉnh';
+        return 'paywall.packageCustom'.tr();
       case PackageType.unknown:
-        return 'Gói';
+        return 'paywall.packageUnknown'.tr();
     }
   }
 
   String _packagePeriod(PackageType type) {
     switch (type) {
       case PackageType.weekly:
-        return '7 ngày / tuần';
+        return 'paywall.periodWeekly'.tr();
       case PackageType.monthly:
-        return '1 tháng';
+        return 'paywall.periodMonthly'.tr();
       case PackageType.twoMonth:
-        return '2 tháng';
+        return 'paywall.periodTwoMonth'.tr();
       case PackageType.threeMonth:
-        return '3 tháng';
+        return 'paywall.periodThreeMonth'.tr();
       case PackageType.sixMonth:
-        return '6 tháng';
+        return 'paywall.periodSixMonth'.tr();
       case PackageType.annual:
-        return '12 tháng';
+        return 'paywall.periodAnnual'.tr();
       case PackageType.lifetime:
-        return 'Vĩnh viễn';
+        return 'paywall.periodLifetime'.tr();
       case PackageType.custom:
       case PackageType.unknown:
         return '';
