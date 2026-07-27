@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -77,9 +78,9 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Sizing Ống Gió — Equal Friction',
-          style: TextStyle(
+        title: Text(
+          'equalFriction.title'.tr(),
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -121,7 +122,7 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
       children: [
         Expanded(
           child: _toggleButton(
-            'Metric (SI)',
+            'equalFriction.metricSi'.tr(),
             isMetric,
             () => notifier.onUnitSystemChanged(UnitSystem.metric),
           ),
@@ -129,7 +130,7 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: _toggleButton(
-            'Imperial (IP)',
+            'equalFriction.imperialIp'.tr(),
             !isMetric,
             () => notifier.onUnitSystemChanged(UnitSystem.imperial),
           ),
@@ -177,13 +178,13 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('HÌNH DẠNG ỐNG'),
+          _sectionTitle('equalFriction.sectionShape'.tr()),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 child: _shapeCard(
-                  'Tròn (Round)',
+                  'equalFriction.shapeRound'.tr(),
                   Icons.circle_outlined,
                   state.input.shape == DuctShape.round,
                   () => notifier.onShapeChanged(DuctShape.round),
@@ -192,7 +193,7 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: _shapeCard(
-                  'Chữ nhật (Rect.)',
+                  'equalFriction.shapeRect'.tr(),
                   Icons.crop_square,
                   state.input.shape == DuctShape.rectangular,
                   () => notifier.onShapeChanged(DuctShape.rectangular),
@@ -261,7 +262,7 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('LOẠI ỐNG'),
+          _sectionTitle('equalFriction.sectionDuctType'.tr()),
           const SizedBox(height: 12),
           ...DuctType.values.map((type) {
             final selected = state.input.ductType == type;
@@ -347,17 +348,27 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('LƯU LƯỢNG & ĐỘ DÀI'),
+          _sectionTitle('equalFriction.sectionAirflow'.tr()),
           const SizedBox(height: 16),
-          _inputField('Lưu lượng', volSuffix, _airflowController, (v) {
-            final d = double.tryParse(v);
-            if (d != null) notifier.onAirflowChanged(d);
-          }),
+          _inputField(
+            'equalFriction.fieldAirflow'.tr(),
+            volSuffix,
+            _airflowController,
+            (v) {
+              final d = double.tryParse(v);
+              if (d != null) notifier.onAirflowChanged(d);
+            },
+          ),
           const Divider(color: AppColors.divider),
-          _inputField('Chiều dài ống', lenSuffix, _lengthController, (v) {
-            final d = double.tryParse(v);
-            if (d != null) notifier.onLengthChanged(d);
-          }),
+          _inputField(
+            'equalFriction.fieldLength'.tr(),
+            lenSuffix,
+            _lengthController,
+            (v) {
+              final d = double.tryParse(v);
+              if (d != null) notifier.onLengthChanged(d);
+            },
+          ),
         ],
       ),
     );
@@ -383,7 +394,7 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('FRICTION RATE MỤC TIÊU'),
+          _sectionTitle('equalFriction.sectionFriction'.tr()),
           const SizedBox(height: 16),
           // Slider visualization
           Stack(
@@ -490,11 +501,11 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Min ${min.toStringAsFixed(2)}',
+                  'equalFriction.min'.tr(namedArgs: {'value': min.toStringAsFixed(2)}),
                   style: const TextStyle(color: Colors.green, fontSize: 10),
                 ),
                 Text(
-                  'Typical ${recommended.toStringAsFixed(2)}',
+                  'equalFriction.typical'.tr(namedArgs: {'value': recommended.toStringAsFixed(2)}),
                   style: const TextStyle(
                     color: AppColors.accentBright,
                     fontSize: 10,
@@ -502,7 +513,7 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
                   ),
                 ),
                 Text(
-                  'Max ${max.toStringAsFixed(2)}',
+                  'equalFriction.max'.tr(namedArgs: {'value': max.toStringAsFixed(2)}),
                   style: const TextStyle(color: Colors.amber, fontSize: 10),
                 ),
               ],
@@ -510,12 +521,15 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
           ),
           const SizedBox(height: 12),
           // Friction rate input field (editable)
-          _inputField('Friction rate', frictionSuffix, _frictionController, (
-            v,
-          ) {
-            final d = double.tryParse(v);
-            if (d != null) notifier.onFrictionRateChanged(d);
-          }),
+          _inputField(
+            'equalFriction.fieldFrictionRate'.tr(),
+            frictionSuffix,
+            _frictionController,
+            (v) {
+              final d = double.tryParse(v);
+              if (d != null) notifier.onFrictionRateChanged(d);
+            },
+          ),
           const SizedBox(height: 8),
           _frictionExplanations(value),
         ],
@@ -528,20 +542,16 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
     String explanation;
     Color color;
     if (value < recommended * 0.7) {
-      explanation =
-          'Friction rate thấp → ống lớn, ít ồn, chi phí cao. Phù hợp thư viện, bệnh viện.';
+      explanation = 'equalFriction.frictionLow'.tr();
       color = Colors.cyan;
     } else if (value < recommended * 1.3) {
-      explanation =
-          'Friction rate điển hình → cân bằng giữa kích thước ống và chi phí quạt.';
+      explanation = 'equalFriction.frictionTypical'.tr();
       color = Colors.green;
     } else if (value < recommended * 2.5) {
-      explanation =
-          'Friction rate cao → ống nhỏ, tiết kiệm không gian, nhưng cần quạt áp cao.';
+      explanation = 'equalFriction.frictionHigh'.tr();
       color = Colors.amber;
     } else {
-      explanation =
-          'Friction rate rất cao → có thể gây ồn. Cân nhắc giảm tốc độ gió.';
+      explanation = 'equalFriction.frictionVeryHigh'.tr();
       color = Colors.red;
     }
     return Container(
@@ -580,7 +590,7 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('VẬT LIỆU ỐNG'),
+          _sectionTitle('equalFriction.sectionMaterial'.tr()),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -642,7 +652,7 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _sectionTitle('TIÊU CHÍ VẬN TỐC'),
+              _sectionTitle('equalFriction.sectionAdvanced'.tr()),
               IconButton(
                 icon: Icon(
                   _advancedExpanded ? Icons.expand_less : Icons.expand_more,
@@ -655,10 +665,15 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
           ),
           if (_advancedExpanded) ...[
             const SizedBox(height: 8),
-            _inputField('Vận tốc tối đa', velSuffix, _maxVelController, (v) {
-              final d = double.tryParse(v);
-              if (d != null) notifier.onMaxVelocityChanged(d);
-            }),
+            _inputField(
+              'equalFriction.fieldMaxVelocity'.tr(),
+              velSuffix,
+              _maxVelController,
+              (v) {
+                final d = double.tryParse(v);
+                if (d != null) notifier.onMaxVelocityChanged(d);
+              },
+            ),
           ],
         ],
       ),
@@ -673,7 +688,7 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 16),
-        _sectionTitle('KẾT QUẢ'),
+        _sectionTitle('equalFriction.sectionResults'.tr()),
         const SizedBox(height: 12),
 
         // Hero card
@@ -697,7 +712,7 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
               size: 18,
             ),
             const SizedBox(width: 8),
-            _sectionTitle('BẢNG SIZE ỨNG VIÊN'),
+            _sectionTitle('equalFriction.sectionCandidates'.tr()),
           ],
         ),
         const SizedBox(height: 12),
@@ -731,9 +746,9 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
       ),
       child: Column(
         children: [
-          const Text(
-            'SIZE TRÒN ĐỀ XUẤT',
-            style: TextStyle(
+          Text(
+            'equalFriction.roundSizeTitle'.tr(),
+            style: const TextStyle(
               color: AppColors.textSecondary,
               fontSize: 11,
               fontWeight: FontWeight.bold,
@@ -790,9 +805,9 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
       ),
       child: Column(
         children: [
-          const Text(
-            'SIZE CHỮ NHẬT ĐỀ XUẤT',
-            style: TextStyle(
+          Text(
+            'equalFriction.rectSizeTitle'.tr(),
+            style: const TextStyle(
               color: AppColors.textSecondary,
               fontSize: 11,
               fontWeight: FontWeight.bold,
@@ -842,19 +857,19 @@ class _EqualFrictionScreenState extends ConsumerState<EqualFrictionScreen> {
       child: Column(
         children: [
           _detailRow(
-            'Lưu lượng',
+            'equalFriction.sectionAirflowInfo'.tr(),
             '${r.airflowCfm.toStringAsFixed(0)} CFM · ${r.airflowM3h.toStringAsFixed(0)} m³/h',
           ),
           _detailRow(
-            'Chiều dài ống',
+            'equalFriction.sectionLengthInfo'.tr(),
             '${r.input.lengthFt.toStringAsFixed(0)} ft',
           ),
           _detailRow(
-            'Friction rate mục tiêu',
+            'equalFriction.sectionFrictionTarget'.tr(),
             '${r.targetFrictionRateInWg100ft.toStringAsFixed(3)} in.wg/100ft',
           ),
           _detailRow(
-            'Tổng ΔP friction',
+            'equalFriction.sectionTotalDeltaP'.tr(),
             '${r.totalFrictionLossInWg.toStringAsFixed(3)} in.wg · ${r.totalFrictionLossPa.toStringAsFixed(1)} Pa',
           ),
         ],

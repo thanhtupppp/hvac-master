@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/tool_item.dart';
@@ -25,7 +26,7 @@ class CategoryDetailScreen extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          '${category.emoji}  ${category.name}',
+          '${category.emoji}  ${category.localizedName}',
           style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
@@ -72,7 +73,7 @@ class CategoryDetailScreen extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            category.name,
+                            category.localizedName,
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 22,
@@ -90,7 +91,9 @@ class CategoryDetailScreen extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '${tools.length} công cụ',
+                          'toolsCategory.toolCount'.tr(
+                            namedArgs: {'count': tools.length.toString()},
+                          ),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.85),
                             fontSize: 13,
@@ -118,7 +121,7 @@ class CategoryDetailScreen extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Danh sách công cụ',
+                  'toolsCategory.toolListTitle'.tr(),
                   style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13,
@@ -169,10 +172,10 @@ class _ToolGridCard extends StatelessWidget {
         if (hasRoute) {
           Navigator.pushNamed(context, tool.route!);
         } else if (isComingSoon) {
-          _showComingSoonDialog(context, tool.title);
+          _showComingSoonDialog(context, tool.localizedTitle);
         } else {
           // VIP-locked tool (route == null && isReady == true)
-          _showComingSoonDialog(context, tool.title);
+          _showComingSoonDialog(context, tool.localizedTitle);
         }
       },
       child: Container(
@@ -221,9 +224,9 @@ class _ToolGridCard extends StatelessWidget {
                       color: Colors.orange.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Text(
-                      'Sắp ra mắt',
-                      style: TextStyle(
+                    child: Text(
+                      'toolsCategory.comingSoonBadge'.tr(),
+                      style: const TextStyle(
                         color: Colors.orange,
                         fontSize: 9,
                         fontWeight: FontWeight.bold,
@@ -240,7 +243,7 @@ class _ToolGridCard extends StatelessWidget {
             ),
             const Spacer(),
             Text(
-              tool.title,
+              tool.localizedTitle,
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w600,
@@ -252,7 +255,7 @@ class _ToolGridCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              tool.desc,
+              tool.localizedDesc,
               style: const TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 11,
@@ -293,23 +296,28 @@ class _ToolGridCard extends StatelessWidget {
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.bgSecondary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.hourglass_top, color: AppColors.accentBright, size: 24),
-            SizedBox(width: 8),
-            Text('Sắp ra mắt', style: TextStyle(color: Colors.white)),
+            const Icon(Icons.hourglass_top, color: AppColors.accentBright, size: 24),
+            const SizedBox(width: 8),
+            Text(
+              'toolsCategory.comingSoonDialogTitle'.tr(),
+              style: const TextStyle(color: Colors.white),
+            ),
           ],
         ),
         content: Text(
-          'Công cụ "$title" đang được phát triển và sẽ được cập nhật trong phiên bản tiếp theo.',
+          'toolsCategory.comingSoonDialogContent'.tr(
+            namedArgs: {'title': title},
+          ),
           style: const TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Đã hiểu',
-              style: TextStyle(color: AppColors.accentBright),
+            child: Text(
+              'toolsCategory.comingSoonDialogOk'.tr(),
+              style: const TextStyle(color: AppColors.accentBright),
             ),
           ),
         ],

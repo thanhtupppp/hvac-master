@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/hvac/formulas/psychrometric.dart';
 import '../../core/theme/app_colors.dart';
@@ -60,9 +61,9 @@ class _DewPointCalculatorScreenState extends State<DewPointCalculatorScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Điểm Sương',
-          style: TextStyle(
+        title: Text(
+          'dewPoint.title'.tr(),
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -94,9 +95,9 @@ class _DewPointCalculatorScreenState extends State<DewPointCalculatorScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'ĐẦU VÀO',
-            style: TextStyle(
+          Text(
+            'dewPoint.sectionInput'.tr(),
+            style: const TextStyle(
               color: AppColors.textMuted,
               fontSize: 11,
               fontWeight: FontWeight.bold,
@@ -104,9 +105,9 @@ class _DewPointCalculatorScreenState extends State<DewPointCalculatorScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          _buildField('Nhiệt độ không khí', _tempController, '°C'),
+          _buildField('dewPoint.fieldAirTemp'.tr(), _tempController, '°C'),
           const SizedBox(height: 12),
-          _buildField('Độ ẩm tương đối (RH)', _rhController, '%', max: 100),
+          _buildField('dewPoint.fieldRh'.tr(), _rhController, '%', max: 100),
         ],
       ),
     );
@@ -171,9 +172,9 @@ class _DewPointCalculatorScreenState extends State<DewPointCalculatorScreen> {
       ),
       child: Column(
         children: [
-          const Text(
-            'ĐIỂM SƯƠNG',
-            style: TextStyle(
+          Text(
+            'dewPoint.resultTitle'.tr(),
+            style: const TextStyle(
               color: AppColors.textMuted,
               fontSize: 11,
               fontWeight: FontWeight.bold,
@@ -238,9 +239,9 @@ class _DewPointCalculatorScreenState extends State<DewPointCalculatorScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'THAM KHẢO ĐIỂM SƯƠNG',
-            style: TextStyle(
+          Text(
+            'dewPoint.guideTitle'.tr(),
+            style: const TextStyle(
               color: AppColors.textMuted,
               fontSize: 11,
               fontWeight: FontWeight.bold,
@@ -248,14 +249,14 @@ class _DewPointCalculatorScreenState extends State<DewPointCalculatorScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          _refRow('< 10 °C', 'Thoải mái — ít ngưng tụ'),
-          _refRow('10–16 °C', 'Bình thường — có thể hơi ẩm'),
-          _refRow('16–20 °C', 'Cao — có nguy cơ ngưng tụ'),
-          _refRow('> 20 °C', 'Rất cao — cần giảm độ ẩm hoặc tăng nhiệt'),
+          _refRow('< 10 °C', 'dewPoint.guideLow'.tr()),
+          _refRow('10–16 °C', 'dewPoint.guideNormal'.tr()),
+          _refRow('16–20 °C', 'dewPoint.guideHigh'.tr()),
+          _refRow('> 20 °C', 'dewPoint.guideVeryHigh'.tr()),
           const SizedBox(height: 12),
-          const Text(
-            'Điểm sương = nhiệt độ mà không khí cần làm lạnh để đạt RH 100%.',
-            style: TextStyle(
+          Text(
+            'dewPoint.guideNote'.tr(),
+            style: const TextStyle(
               color: AppColors.textMuted,
               fontSize: 11,
               fontStyle: FontStyle.italic,
@@ -295,11 +296,11 @@ class _DewPointCalculatorScreenState extends State<DewPointCalculatorScreen> {
   }
 
   String _dpRating(double dp) {
-    if (dp.isNaN) return 'Giá trị không hợp lệ';
-    if (dp < 10) return 'Thoải mái — không khí khô ráo';
-    if (dp < 16) return 'Bình thường — có thể cảm thấy hơi ẩm';
-    if (dp < 20) return 'Cao — nguy cơ ngưng tụ trên bề mặt lạnh';
-    return 'Rất cao — cần xử lý ẩm';
+    if (dp.isNaN) return 'dewPoint.ratingInvalid'.tr();
+    if (dp < 10) return 'dewPoint.ratingLow'.tr();
+    if (dp < 16) return 'dewPoint.ratingNormal'.tr();
+    if (dp < 20) return 'dewPoint.ratingHigh'.tr();
+    return 'dewPoint.ratingVeryHigh'.tr();
   }
 
   Color _dpColor(double dp) {

@@ -1,3 +1,5 @@
+import 'package:easy_localization/easy_localization.dart';
+
 enum DuctType {
   supplyMain,
   supplyBranch,
@@ -164,34 +166,34 @@ class AirDistributionConstants {
   static String getDuctTypeName(DuctType type) {
     switch (type) {
       case DuctType.supplyMain:
-        return 'Cấp chính (Supply Main)';
+        return 'airDistribution.ductType.supplyMain'.tr();
       case DuctType.supplyBranch:
-        return 'Cấp nhánh (Supply Branch)';
+        return 'airDistribution.ductType.supplyBranch'.tr();
       case DuctType.returnMain:
-        return 'Hồi chính (Return Main)';
+        return 'airDistribution.ductType.returnMain'.tr();
       case DuctType.exhaust:
-        return 'Xả (Exhaust)';
+        return 'airDistribution.ductType.exhaust'.tr();
       case DuctType.freshAir:
-        return 'Gió tươi (Fresh Air)';
+        return 'airDistribution.ductType.freshAir'.tr();
       case DuctType.custom:
-        return 'Tùy chỉnh (Custom)';
+        return 'airDistribution.ductType.custom'.tr();
     }
   }
 
   static String getDuctMaterialName(DuctMaterial material) {
     switch (material) {
       case DuctMaterial.galvanized:
-        return 'Tôn mạ kẽm (Galvanized)';
+        return 'airDistribution.ductMaterial.galvanized'.tr();
       case DuctMaterial.fiberglass:
-        return 'Bông thủy tinh (Fiberglass)';
+        return 'airDistribution.ductMaterial.fiberglass'.tr();
       case DuctMaterial.flexible:
-        return 'Mềm (Flexible)';
+        return 'airDistribution.ductMaterial.flexible'.tr();
       case DuctMaterial.plastic:
-        return 'Nhựa (Plastic)';
+        return 'airDistribution.ductMaterial.plastic'.tr();
       case DuctMaterial.aluminum:
-        return 'Nhôm (Aluminum)';
+        return 'airDistribution.ductMaterial.aluminum'.tr();
       case DuctMaterial.stainless:
-        return 'Inox (Stainless)';
+        return 'airDistribution.ductMaterial.stainless'.tr();
     }
   }
 }

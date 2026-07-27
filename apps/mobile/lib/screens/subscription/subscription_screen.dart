@@ -32,6 +32,8 @@ class EntitlementStatus {
 final entitlementStatusProvider = FutureProvider<EntitlementStatus?>((
   ref,
 ) async {
+  if (!kUseRevenueCat) return null;
+
   try {
     final info = await Purchases.getCustomerInfo();
     final ent = info.entitlements.all[RevenueCatService.entitlementId];

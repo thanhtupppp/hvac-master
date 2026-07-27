@@ -151,6 +151,36 @@ class UserProfileService {
       api.dispose();
     }
   }
+
+  /// Force-refresh the current user's ID token so the next Firestore rule
+  /// evaluation sees fresh custom claims (e.g. `isPremium` set by the
+  /// webhook after a successful purchase).
+  ///
+  /// Background: Firebase ID tokens embed custom claims, but the SDK caches
+  /// them until expiry (up to 1 hour). After the backend sets a new claim,
+  /// the client must call `getIdToken(true)` to force a re-issue. Without
+  /// this, the user keeps the stale "non-VIP" token for up to an hour and
+  /// premium article reads are denied by the rule fast-path.
+  ///
+  /// The Firestore document write (users/{uid}.isPremium) happens
+  /// immediately on the backend; the rule's fallback path also reads that
+  /// document, so premium reads work even before the token refresh — but
+  /// only at the cost of an extra user-doc read per evaluation. Calling
+  /// this method after a successful purchase avoids that extra read.
+  ///
+  /// Safe to call when not signed in (no-op).
+  Future<void> refreshIdToken() async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+    try {
+      await user.getIdToken(true);
+    } catch (e) {
+      // Best-effort. The next auth state change or token expiry will
+      // surface fresh claims; the user will see locked premium content
+      // until then. Do not surface this as an error to the user — VIP
+      // content is still server-rejected (correct behavior) for old tokens.
+    }
+  }
 }
 
 /// Provider exposing UserProfileService.

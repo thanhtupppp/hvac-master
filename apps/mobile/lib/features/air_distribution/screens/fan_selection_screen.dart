@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -111,7 +112,7 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
       children: [
         Expanded(
           child: _buildToggleButton(
-            label: 'Metric (Pa)',
+            label: 'airDistribution.fanSelection.unitMetric'.tr(),
             isSelected: isMetric,
             onTap: () => notifier.onUnitSystemChanged(UnitSystem.metric),
           ),
@@ -119,7 +120,7 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: _buildToggleButton(
-            label: 'Imperial (in.wg)',
+            label: 'airDistribution.fanSelection.unitImperial'.tr(),
             isSelected: !isMetric,
             onTap: () => notifier.onUnitSystemChanged(UnitSystem.imperial),
           ),
@@ -176,7 +177,7 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _sectionTitle('ĐIỂM VẬN HÀNH'),
+              _sectionTitle('airDistribution.fanSelection.sectionOperatingPoint'.tr()),
               const Icon(
                 Icons.flash_on,
                 color: AppColors.accentBright,
@@ -186,7 +187,7 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
           ),
           const SizedBox(height: 16),
           _buildInputField(
-            label: 'Lưu lượng',
+            label: 'airDistribution.fanSelection.fieldFlow'.tr(),
             suffix: isMetric ? 'm³/h' : 'CFM',
             controller: _flowController,
             onChanged: (v) {
@@ -196,7 +197,7 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
           ),
           const Divider(color: AppColors.divider),
           _buildInputField(
-            label: 'Cột áp tĩnh',
+            label: 'airDistribution.fanSelection.fieldStaticPressure'.tr(),
             suffix: isMetric ? 'Pa' : 'in.wg',
             controller: _pressureController,
             onChanged: (v) {
@@ -223,11 +224,11 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('CẤU HÌNH QUẠT'),
+          _sectionTitle('airDistribution.fanSelection.sectionFanConfig'.tr()),
           const SizedBox(height: 16),
 
           // Fan type grid
-          _sectionSubtitle('Loại quạt'),
+          _sectionSubtitle('airDistribution.fanSelection.labelFanType'.tr()),
           const SizedBox(height: 8),
           GridView.count(
             shrinkWrap: true,
@@ -249,7 +250,7 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
           const SizedBox(height: 8),
 
           // Drive type
-          _sectionSubtitle('Truyền động'),
+          _sectionSubtitle('airDistribution.fanSelection.labelDrive'.tr()),
           const SizedBox(height: 8),
           Row(
             children: DriveType.values.map((type) {
@@ -260,7 +261,9 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
                     right: type == DriveType.values.last ? 0 : 8,
                   ),
                   child: _buildSmallToggle(
-                    label: type == DriveType.belt ? 'Dây đai' : 'Trực tiếp',
+                    label: type == DriveType.belt
+                        ? 'airDistribution.fanSelection.driveBelt'.tr()
+                        : 'airDistribution.fanSelection.driveDirect'.tr(),
                     isSelected: selected,
                     onTap: () => notifier.onDriveTypeChanged(type),
                   ),
@@ -279,19 +282,19 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
     IconData icon;
     switch (type) {
       case FanType.centrifugalForward:
-        label = 'Centrifugal\nForward Curved';
+        label = 'airDistribution.fanSelection.fanTypeCentrifugalForward'.tr();
         icon = Icons.rotate_right;
         break;
       case FanType.centrifugalBackward:
-        label = 'Centrifugal\nBackward Inclined';
+        label = 'airDistribution.fanSelection.fanTypeCentrifugalBackward'.tr();
         icon = Icons.refresh;
         break;
       case FanType.axial:
-        label = 'Axial\n(Tube)';
+        label = 'airDistribution.fanSelection.fanTypeAxial'.tr();
         icon = Icons.swap_horiz;
         break;
       case FanType.vaneAxial:
-        label = 'Vane Axial';
+        label = 'airDistribution.fanSelection.fanTypeVaneAxial'.tr();
         icon = Icons.air;
         break;
     }
@@ -403,7 +406,7 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _sectionTitle('THÔNG SỐ NÂNG CAO'),
+              _sectionTitle('airDistribution.fanSelection.sectionAdvanced'.tr()),
               IconButton(
                 icon: Icon(
                   _advancedExpanded ? Icons.expand_less : Icons.expand_more,
@@ -417,7 +420,7 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
           if (_advancedExpanded) ...[
             const SizedBox(height: 8),
             _buildInputField(
-              label: 'Độ cao so mực nước biển',
+              label: 'airDistribution.fanSelection.fieldAltitude'.tr(),
               suffix: 'm',
               controller: _altitudeController,
               onChanged: (v) {
@@ -427,12 +430,14 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Mật độ không khí ước tính: ${state.input.density.toStringAsFixed(3)} kg/m³',
+              'airDistribution.fanSelection.densityEstimate'.tr(
+                namedArgs: {'value': state.input.density.toStringAsFixed(3)},
+              ),
               style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
             ),
             const Divider(color: AppColors.divider),
             _buildInputField(
-              label: 'Hiệu suất motor',
+              label: 'airDistribution.fanSelection.fieldMotorEfficiency'.tr(),
               suffix: '%',
               controller: _motorEffController,
               onChanged: (v) {
@@ -442,7 +447,7 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
             ),
             const Divider(color: AppColors.divider),
             _buildInputField(
-              label: 'Hệ số an toàn',
+              label: 'airDistribution.fanSelection.fieldSafetyFactor'.tr(),
               suffix: '×',
               controller: _safetyController,
               onChanged: (v) {
@@ -464,7 +469,7 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 16),
-        _sectionTitle('KẾT QUẢ'),
+        _sectionTitle('airDistribution.fanSelection.sectionResult'.tr()),
         const SizedBox(height: 12),
 
         // Hero — Recommended motor
@@ -490,9 +495,9 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
                     size: 20,
                   ),
                   const SizedBox(width: 8),
-                  const Text(
-                    'MOTOR KHUYẾN NGHỊ',
-                    style: TextStyle(
+                  Text(
+                    'airDistribution.fanSelection.labelRecommendedMotor'.tr(),
+                    style: const TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
@@ -552,7 +557,7 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
               size: 18,
             ),
             const SizedBox(width: 8),
-            _sectionTitle('CÔNG SUẤT THEO TẦNG'),
+            _sectionTitle('airDistribution.fanSelection.labelPowerCascade'.tr()),
           ],
         ),
         const SizedBox(height: 12),
@@ -568,7 +573,7 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
               size: 18,
             ),
             const SizedBox(width: 8),
-            _sectionTitle('CHI TIẾT ĐIỂM VẬN HÀNH'),
+            _sectionTitle('airDistribution.fanSelection.labelOperatingDetails'.tr()),
           ],
         ),
         const SizedBox(height: 12),
@@ -592,10 +597,10 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
         ? Colors.orange
         : Colors.red;
     final label = pc == PressureClass.low
-        ? 'Áp suất thấp (<500 Pa)'
+        ? 'airDistribution.fanSelection.pressureLow'.tr()
         : pc == PressureClass.medium
-        ? 'Áp suất trung bình (500-1500 Pa)'
-        : 'Áp suất cao (>1500 Pa)';
+        ? 'airDistribution.fanSelection.pressureMedium'.tr()
+        : 'airDistribution.fanSelection.pressureHigh'.tr();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -626,32 +631,40 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
       child: Column(
         children: [
           _buildCascadeBar(
-            label: 'AIR POWER',
-            desc: 'Công suất khí lý thuyết',
+            label: 'airDistribution.fanSelection.airPower'.tr(),
+            desc: 'airDistribution.fanSelection.airPowerDesc'.tr(),
             hp: r.airPowerHp,
             maxHp: maxHp,
             color: Colors.cyan,
           ),
           const SizedBox(height: 8),
           _buildCascadeBar(
-            label: 'SHAFT POWER',
-            desc: 'η_quạt = ${(r.fanEfficiency * 100).toStringAsFixed(0)}%',
+            label: 'airDistribution.fanSelection.shaftPower'.tr(),
+            desc: 'airDistribution.fanSelection.shaftPowerDesc'.tr(
+              namedArgs: {
+                'value': (r.fanEfficiency * 100).toStringAsFixed(0),
+              },
+            ),
             hp: r.shaftPowerHp,
             maxHp: maxHp,
             color: Colors.blue,
           ),
           const SizedBox(height: 8),
           _buildCascadeBar(
-            label: 'BRAKE POWER',
-            desc: 'Truyền động (drive loss)',
+            label: 'airDistribution.fanSelection.brakePower'.tr(),
+            desc: 'airDistribution.fanSelection.brakePowerDesc'.tr(),
             hp: r.brakePowerHp,
             maxHp: maxHp,
             color: Colors.purple,
           ),
           const SizedBox(height: 8),
           _buildCascadeBar(
-            label: 'MOTOR INPUT',
-            desc: 'η_motor = ${(r.motorEfficiency * 100).toStringAsFixed(0)}%',
+            label: 'airDistribution.fanSelection.motorInput'.tr(),
+            desc: 'airDistribution.fanSelection.motorInputDesc'.tr(
+              namedArgs: {
+                'value': (r.motorEfficiency * 100).toStringAsFixed(0),
+              },
+            ),
             hp: r.motorPowerHp,
             maxHp: maxHp,
             color: Colors.deepOrange,
@@ -744,31 +757,31 @@ class _FanSelectionScreenState extends ConsumerState<FanSelectionScreen> {
       child: Column(
         children: [
           _buildDetailRow(
-            'Lưu lượng',
+            'airDistribution.fanSelection.detailFlow'.tr(),
             '${r.flowCfm.toStringAsFixed(0)} CFM · ${r.flowM3h.toStringAsFixed(0)} m³/h',
           ),
           _buildDetailRow(
-            'Cột áp (đầu vào)',
+            'airDistribution.fanSelection.detailStaticPressureInput'.tr(),
             '${r.staticPressureInWg.toStringAsFixed(3)} in.wg · ${r.staticPressurePa.toStringAsFixed(0)} Pa',
           ),
           _buildDetailRow(
-            'Cột áp (sau hiệu chỉnh)',
+            'airDistribution.fanSelection.detailStaticPressureCorrected'.tr(),
             '${r.densityCorrectedInWg.toStringAsFixed(3)} in.wg · ${r.densityCorrectedPa.toStringAsFixed(0)} Pa',
           ),
           _buildDetailRow(
-            'Brake Power',
+            'airDistribution.fanSelection.detailBrakePower'.tr(),
             '${r.brakePowerHp.toStringAsFixed(2)} HP · ${r.brakePowerKw.toStringAsFixed(2)} kW',
           ),
           _buildDetailRow(
-            'Motor (đầu vào)',
+            'airDistribution.fanSelection.detailMotorInput'.tr(),
             '${r.motorPowerHp.toStringAsFixed(2)} HP · ${r.motorPowerKw.toStringAsFixed(2)} kW',
           ),
           _buildDetailRow(
-            'Hiệu suất quạt',
+            'airDistribution.fanSelection.detailFanEfficiency'.tr(),
             '${(r.fanEfficiency * 100).toStringAsFixed(1)}%',
           ),
           _buildDetailRow(
-            'Hiệu suất motor',
+            'airDistribution.fanSelection.detailMotorEfficiency'.tr(),
             '${(r.motorEfficiency * 100).toStringAsFixed(1)}%',
           ),
         ],

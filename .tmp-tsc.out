@@ -1,0 +1,30 @@
+﻿src/app/(dashboard)/articles/page.tsx(13,18): error TS2459: Module '"@/components/ui/button"' declares 'buttonVariants' locally, but it is not exported.
+src/app/(dashboard)/editor/page.tsx(525,29): error TS2304: Cannot find name 'languages'.
+src/app/(dashboard)/editor/page.tsx(526,25): error TS2304: Cannot find name 'languages'.
+src/app/(dashboard)/editor/page.tsx(527,41): error TS7006: Parameter 'l' implicitly has an 'any' type.
+src/app/(dashboard)/editor/page.tsx(529,71): error TS2304: Cannot find name 'languages'.
+src/app/(dashboard)/editor/page.tsx(529,92): error TS2304: Cannot find name 'languages'.
+src/app/(dashboard)/editor/page.tsx(532,45): error TS7006: Parameter 'lang' implicitly has an 'any' type.
+src/app/(dashboard)/editor/page.tsx(629,7): error TS2304: Cannot find name 'languages'.
+src/app/(dashboard)/editor/page.tsx(629,23): error TS7006: Parameter 'l' implicitly has an 'any' type.
+src/app/(dashboard)/editor/page.tsx(696,9): error TS2304: Cannot find name 'languages'.
+src/app/(dashboard)/editor/page.tsx(696,27): error TS7006: Parameter 'l' implicitly has an 'any' type.
+src/app/(dashboard)/editor/page.tsx(697,9): error TS2304: Cannot find name 'languages'.
+src/app/(dashboard)/editor/page.tsx(708,24): error TS7006: Parameter 'lang' implicitly has an 'any' type.
+src/app/(dashboard)/editor/page.tsx(909,22): error TS2304: Cannot find name 'languages'.
+src/app/(dashboard)/editor/page.tsx(909,37): error TS7006: Parameter 'lang' implicitly has an 'any' type.
+src/app/(dashboard)/editor/page.tsx(925,24): error TS2304: Cannot find name 'languages'.
+src/app/(dashboard)/editor/page.tsx(925,40): error TS7006: Parameter 'l' implicitly has an 'any' type.
+src/app/(dashboard)/editor/page.tsx(941,24): error TS2304: Cannot find name 'languages'.
+src/app/(dashboard)/editor/page.tsx(941,40): error TS7006: Parameter 'l' implicitly has an 'any' type.
+src/app/(dashboard)/editor/page.tsx(958,24): error TS2304: Cannot find name 'languages'.
+src/app/(dashboard)/editor/page.tsx(958,40): error TS7006: Parameter 'l' implicitly has an 'any' type.
+src/app/(dashboard)/editor/page.tsx(975,24): error TS2304: Cannot find name 'languages'.
+src/app/(dashboard)/editor/page.tsx(975,40): error TS7006: Parameter 'l' implicitly has an 'any' type.
+src/app/(dashboard)/editor/page.tsx(1197,18): error TS2304: Cannot find name 'languages'.
+src/app/(dashboard)/editor/page.tsx(1197,33): error TS7006: Parameter 'lang' implicitly has an 'any' type.
+src/constants/index.ts(2,58): error TS2306: File 'D:/hvac-master/apps/admin/src/constants/languages.ts' is not a module.
+src/constants/index.ts(3,10): error TS2459: Module '"./ai-models"' declares 'DEFAULT_AI_MODELS' locally, but it is not exported.
+src/constants/index.ts(3,29): error TS2459: Module '"./ai-models"' declares 'AI_MODELS_STORAGE_KEY' locally, but it is not exported.
+src/constants/index.ts(3,52): error TS2459: Module '"./ai-models"' declares 'AI_MODEL_SELECTED_KEY' locally, but it is not exported.
+src/contexts/AuthContext.tsx(50,32): error TS2339: Property 'auth' does not exist on type 'Window & typeof globalThis'.

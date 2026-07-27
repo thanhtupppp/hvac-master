@@ -20,7 +20,8 @@
     "search": "Search",
     "open": "Open",
     "more": "More",
-    "less": "Less"
+    "less": "Less",
+    "achUnit": "x/hr"
   },
   "nav": {
     "home": "Home",
@@ -240,7 +241,26 @@
     "tryAndSubscribe": "Try & Subscribe  ",
     "subscribeVip": "Subscribe VIP  ",
     "privacyPolicy": "Privacy Policy",
-    "termsOfService": "Terms of Service"
+    "termsOfService": "Terms of Service",
+    "feature": {
+      "noAds": "No ads",
+      "unlimitedArticles": "Read all articles",
+      "offline": "Offline reading",
+      "bookmark": "Unlimited bookmarks"
+    },
+    "quarterly": "Quarterly",
+    "saveBadge": "Save 20%",
+    "subscribe": "Subscribe",
+    "subscribing": "Processing...",
+    "restoring": "Restoring...",
+    "restored": "Purchases restored",
+    "restoreEmpty": "No purchases found",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service",
+    "errorTitle": "Something went wrong",
+    "errorRetry": "Retry",
+    "close": "Close",
+    "loadingOfferings": "Loading plans..."
   },
   "subscription": {
     "title": "Manage VIP",
@@ -543,6 +563,188 @@
     },
     "airflow": {
       "title": "Airflow"
+    },
+    "grilleSelection": {
+      "title": "Select Return/Exhaust Grille",
+      "sectionApplication": "APPLICATION",
+      "appReturnAir": "Return Air\n(Return)",
+      "appExhaustAir": "Exhaust\n(Exhaust)",
+      "appTransferAir": "Transfer Air\n(Transfer)",
+      "appSupplyAirWall": "Wall Supply\n(Wall Supply)",
+      "sectionInput": "INPUT PARAMETERS",
+      "methodByCfm": "By CFM",
+      "methodByRoom": "By Room",
+      "fieldRoomArea": "Room area",
+      "fieldCeilingHeight": "Ceiling height",
+      "fieldAch": "Target ACH",
+      "fieldTotalCfmResult": "Total airflow (result)",
+      "fieldTotalCfm": "Total airflow",
+      "labelGrilleCount": "Grille count",
+      "sectionGrilleType": "GRILLE TYPE",
+      "typeReturnGrille": "Return grille",
+      "typeEggCrate": "Egg crate grille",
+      "typeLinearBar": "Linear bar",
+      "typeSupplyRegister": "Supply register (wall)",
+      "sectionCriteria": "DESIGN CRITERIA",
+      "labelMaxFaceVelocity": "Max face velocity",
+      "labelMaxNc": "Max NC rating",
+      "sectionResult": "RESULTS",
+      "labelRecommendedSize": "RECOMMENDED SIZE",
+      "statCfmPerGrille": "CFM/grille",
+      "statTotal": "Total",
+      "statCount": "Count",
+      "labelComparisonTable": "SIZE COMPARISON TABLE",
+      "tableSize": "Size",
+      "tableFaceVelocity": "V_face",
+      "tableNeckVelocity": "V_neck",
+      "tableNc": "NC",
+      "tableDeltaP": "ΔP"
+    },
+    "fanSelection": {
+      "title": "Select Fan & Motor",
+      "unitMetric": "Metric (Pa)",
+      "unitImperial": "Imperial (in.wg)",
+      "sectionOperatingPoint": "OPERATING POINT",
+      "fieldFlow": "Flow rate",
+      "fieldStaticPressure": "Static pressure",
+      "sectionFanConfig": "FAN CONFIGURATION",
+      "labelFanType": "Fan type",
+      "labelDrive": "Drive type",
+      "driveBelt": "Belt",
+      "driveDirect": "Direct",
+      "fanTypeCentrifugalForward": "Centrifugal\nForward Curved",
+      "fanTypeCentrifugalBackward": "Centrifugal\nBackward Inclined",
+      "fanTypeAxial": "Axial\n(Tube)",
+      "fanTypeVaneAxial": "Vane Axial",
+      "sectionAdvanced": "ADVANCED PARAMETERS",
+      "fieldAltitude": "Altitude above sea level",
+      "densityEstimate": "Estimated air density: {value} kg/m³",
+      "fieldMotorEfficiency": "Motor efficiency",
+      "fieldSafetyFactor": "Safety factor",
+      "sectionResult": "RESULTS",
+      "labelRecommendedMotor": "RECOMMENDED MOTOR",
+      "labelPowerCascade": "POWER BY STAGE",
+      "labelOperatingDetails": "OPERATING POINT DETAILS",
+      "airPower": "AIR POWER",
+      "airPowerDesc": "Theoretical air power",
+      "shaftPower": "SHAFT POWER",
+      "shaftPowerDesc": "η_fan = {value}%",
+      "brakePower": "BRAKE POWER",
+      "brakePowerDesc": "Drive loss",
+      "motorInput": "MOTOR INPUT",
+      "motorInputDesc": "η_motor = {value}%",
+      "pressureLow": "Low pressure (<500 Pa)",
+      "pressureMedium": "Medium pressure (500-1500 Pa)",
+      "pressureHigh": "High pressure (>1500 Pa)",
+      "detailFlow": "Flow rate",
+      "detailStaticPressureInput": "Static pressure (input)",
+      "detailStaticPressureCorrected": "Static pressure (corrected)",
+      "detailBrakePower": "Brake Power",
+      "detailMotorInput": "Motor (input)",
+      "detailFanEfficiency": "Fan efficiency",
+      "detailMotorEfficiency": "Motor efficiency"
+    },
+    "vavBoxSizing": {
+      "title": "VAV Box Sizing",
+      "sectionMethod": "SIZING METHOD",
+      "methodByCoolingLoad": "By Cooling Load",
+      "methodByAirflow": "By Airflow",
+      "fieldDesignAirflow": "Design airflow",
+      "sectionLoad": "LOADS",
+      "fieldCoolingLoad": "Cooling load",
+      "fieldHeatingLoad": "Heating load",
+      "sectionTemperature": "DESIGN TEMPERATURES",
+      "fieldSat": "Supply air temp (SAT)",
+      "fieldRoomCooling": "Room temp (cooling)",
+      "fieldRoomHeating": "Room temp (heating)",
+      "fieldPrimaryAirTemp": "Primary air temp",
+      "nodeLabelSat": "SAT",
+      "nodeLabelRoom": "Room",
+      "nodeLabelRoomHeat": "Room (H)",
+      "deltaCooling": "ΔT (cooling) = {value}{unit}",
+      "sectionMinAirflow": "MIN AIRFLOW",
+      "minRatio10": "10%",
+      "minRatio30": "30% (typical)",
+      "minRatio50": "50% (max)",
+      "sectionBoxType": "VAV BOX TYPE",
+      "badgeReheat": "REHEAT",
+      "sectionResult": "RESULTS",
+      "labelRecommendedSize": "RECOMMENDED SIZE",
+      "sizeRangeBadge": "Max: {max} CFM · Min: {min} CFM",
+      "labelOperatingRange": "OPERATING RANGE",
+      "labelFlowDetails": "FLOW DETAILS",
+      "labelReheatCapacity": "REHEAT CAPACITY",
+      "operatingRangeTitle": "Operating Range",
+      "turndownLabel": "Turndown: {value}%",
+      "legendCooling": "Cooling",
+      "legendHeating": "Heating",
+      "legendMinCfm": "Min CFM",
+      "rowMaxCfm": "Max CFM",
+      "rowMinCfm": "Min CFM",
+      "rowSizeCapacity": "Size Capacity",
+      "rowCoolingCfm": "Cooling CFM",
+      "rowHeatingCfm": "Heating CFM",
+      "rowDesignDeltaT": "Design ΔT (cooling)",
+      "rowDeltaTRatio": "ΔT Ratio (C/H)",
+      "rowReheatingCfm": "Reheating CFM",
+      "rowReheatDeltaT": "Reheat ΔT",
+      "rowReheatCapacity": "Reheat Capacity",
+      "sizeCapacityValue": "{capacity} CFM (max {inlet}\")"
+    },
+    "ductType": {
+      "supplyMain": "Supply Main",
+      "supplyBranch": "Supply Branch",
+      "returnMain": "Return Main",
+      "exhaust": "Exhaust",
+      "freshAir": "Fresh Air",
+      "custom": "Custom"
+    },
+    "ductMaterial": {
+      "galvanized": "Galvanized",
+      "fiberglass": "Fiberglass",
+      "flexible": "Flexible",
+      "plastic": "Plastic",
+      "aluminum": "Aluminum",
+      "stainless": "Stainless Steel"
+    },
+    "diffuser": {
+      "title": "Select Diffuser / Supply Outlet",
+      "unitMetric": "Metric (SI)",
+      "unitImperial": "Imperial (IP)",
+      "methodTitle": "METHOD",
+      "methodByAirflow": "By Airflow",
+      "methodByRoom": "By Room",
+      "methodByAch": "By ACH",
+      "roomSizeTitle": "ROOM DIMENSIONS",
+      "airflowTitle": "AIRFLOW & ACH",
+      "diffuserTypeTitle": "DIFFUSER TYPE",
+      "advancedTitle": "DESIGN CRITERIA",
+      "resultTitle": "RESULTS",
+      "fieldLength": "Length",
+      "fieldWidth": "Width",
+      "fieldCeiling": "Ceiling height",
+      "fieldTotalAirflow": "Total airflow",
+      "fieldAchTarget": "Target ACH",
+      "fieldAirflowResult": "Total airflow (result)",
+      "fieldAirflowForRoom": "Total airflow (for room)",
+      "fieldThrowDistance": "Throw distance (target)",
+      "fieldMountingHeight": "Mounting height",
+      "fieldMaxNeckVelocity": "Maximum neck velocity",
+      "fieldMaxNcRating": "Maximum NC rating",
+      "diffuserCount": "Number of diffusers",
+      "suggestedSize": "RECOMMENDED SIZE",
+      "cfmPerUnit": "CFM/unit",
+      "totalCfm": "Total CFM",
+      "count": "Count",
+      "roomArea": "Room area",
+      "roomVolume": "Room volume",
+      "actualAch": "Actual ACH",
+      "compareSizeTitle": "SIZE COMPARISON TABLE",
+      "colSize": "Size",
+      "colNeckVel": "V_neck",
+      "colThrow": "Throw",
+      "colNc": "NC",
+      "colDp": "ΔP"
     }
   },
   "category": {
@@ -818,6 +1020,7 @@
     "labelTemp": "Temperature",
     "labelDistance": "Distance unit",
     "labelGwp": "GWP",
+    "gwp": "GWP-{standard}",
     "reverseSlider": "Reverse slider",
     "ambientLink": "Ambient pressure and gauge",
     "ambientTitle": "Ambient pressure and gauge",
@@ -996,6 +1199,217 @@
     "tableNeckV": "V neck",
     "tableNc": "NC",
     "tableDeltaP": "ΔP"
+  },
+  "toolsCatalog": {
+    "airDistribution": {
+      "name": "Air Distribution",
+      "ductCalculator": {
+        "title": "Duct Calculator",
+        "desc": "Design round and rectangular ducts by CFM flow."
+      },
+      "ductPressureLoss": {
+        "title": "Duct Pressure Loss",
+        "desc": "Calculate duct friction and fitting losses."
+      },
+      "equalFriction": {
+        "title": "Equal Friction Duct Sizer",
+        "desc": "Size ducts using the Equal Friction method."
+      },
+      "velocityReduction": {
+        "title": "Velocity Duct Sizer",
+        "desc": "Size ducts using the Velocity method."
+      },
+      "fittingLoss": {
+        "title": "Duct Fitting Loss",
+        "desc": "Pressure loss through elbows, tees, valves..."
+      },
+      "airVelocityCalculator": {
+        "title": "Air Velocity Calculator",
+        "desc": "Calculate air velocity in ducts."
+      },
+      "airflowCalculator": {
+        "title": "Airflow Calculator",
+        "desc": "Calculate CFM / m³/h airflow."
+      },
+      "achCalculator": {
+        "title": "Air Change Calculator (ACH)",
+        "desc": "Air changes per hour."
+      },
+      "diffuserSelection": {
+        "title": "Diffuser Selector",
+        "desc": "Select the right supply diffuser."
+      },
+      "grilleSelection": {
+        "title": "Grille Selector",
+        "desc": "Select return / supply grille."
+      },
+      "vavBoxSizing": {
+        "title": "VAV Box Sizing",
+        "desc": "Size VAV box by airflow."
+      },
+      "fanSelection": {
+        "title": "Fan Selection",
+        "desc": "Select fan by pressure and flow."
+      }
+    },
+    "refrigeration": {
+      "name": "Refrigeration",
+      "ptChart": {
+        "title": "PT Chart",
+        "desc": "Pressure–Temperature chart for refrigerants."
+      },
+      "superheat": {
+        "title": "Superheat Calculator",
+        "desc": "Calculate superheat for diagnostics."
+      },
+      "subcoolingCalculator": {
+        "title": "Subcooling Calculator",
+        "desc": "Calculate subcooling to check the condenser."
+      },
+      "refrigerantChargeCalculator": {
+        "title": "Refrigerant Charge Calculator",
+        "desc": "Calculate refrigerant top-up charge."
+      },
+      "refrigerantPipeSizer": {
+        "title": "Refrigerant Pipe Sizer",
+        "desc": "Size refrigerant piping."
+      },
+      "pressureConverter": {
+        "title": "Pressure Converter",
+        "desc": "Convert pressure (PSI, Bar, kPa, MPa, inHg, mmHg)."
+      },
+      "saturationTemperature": {
+        "title": "Saturation Temperature",
+        "desc": "Look up saturation temperature by pressure."
+      }
+    },
+    "hydronic": {
+      "name": "Hydronic",
+      "pipeSizer": {
+        "title": "Pipe Sizer",
+        "desc": "Size water piping by flow."
+      },
+      "waterFlow": {
+        "title": "Water Flow Calculator",
+        "desc": "Calculate water flow in a pipe."
+      },
+      "pipePressureLoss": {
+        "title": "Pipe Pressure Loss",
+        "desc": "Hydronic pipe pressure loss."
+      },
+      "pumpHead": {
+        "title": "Pump Head Calculator",
+        "desc": "Calculate required pump head."
+      },
+      "pumpSelection": {
+        "title": "Pump Selection",
+        "desc": "Select pump by flow and head."
+      },
+      "expansionTank": {
+        "title": "Expansion Tank Calculator",
+        "desc": "Size expansion tank."
+      }
+    },
+    "loadPsychrometrics": {
+      "name": "Load & Psychrometrics",
+      "coolingLoadCalculator": {
+        "title": "Cooling Load Calculator",
+        "desc": "Calculate cooling load for a room or building."
+      },
+      "heatingLoadCalculator": {
+        "title": "Heating Load Calculator",
+        "desc": "Calculate heating load for a room or building."
+      },
+      "psychrometricCalculator": {
+        "title": "Psychrometric Calculator",
+        "desc": "Quick psychrometric chart lookup."
+      },
+      "dewPointCalculator": {
+        "title": "Dew Point Calculator",
+        "desc": "Calculate dew point from temperature & humidity."
+      },
+      "humidityCalculator": {
+        "title": "Humidity Calculator",
+        "desc": "Calculate relative / absolute humidity."
+      },
+      "enthalpyCalculator": {
+        "title": "Enthalpy Calculator",
+        "desc": "Calculate moist air enthalpy."
+      },
+      "freshAirCalculator": {
+        "title": "Fresh Air Calculator",
+        "desc": "Calculate fresh air CFM by people / area."
+      }
+    },
+    "conversion": {
+      "name": "Conversion",
+      "unitConverter": {
+        "title": "HVAC Unit Converter",
+        "desc": "Convert HVAC units: BTU/h, HP, kW, Tons..."
+      },
+      "temperatureConverter": {
+        "title": "Temperature Converter",
+        "desc": "Convert °C, °F, K."
+      },
+      "flowConverter": {
+        "title": "Flow Converter",
+        "desc": "Convert CFM, m³/h, L/s, GPM."
+      },
+      "velocityConverter": {
+        "title": "Velocity Converter",
+        "desc": "Convert m/s, FPM, km/h."
+      },
+      "powerConverter": {
+        "title": "Power Converter",
+        "desc": "Convert W, kW, HP, BTU/h."
+      },
+      "lengthConverter": {
+        "title": "Length Converter",
+        "desc": "Convert mm, cm, m, inch, ft."
+      }
+    },
+    "electrical": {
+      "name": "Electrical",
+      "motorCurrentCalculator": {
+        "title": "Motor Current Calculator",
+        "desc": "Calculate 1-phase / 3-phase motor current."
+      },
+      "cableSizeCalculator": {
+        "title": "Cable Size Calculator",
+        "desc": "Calculate cable size by load current."
+      },
+      "breakerSelector": {
+        "title": "Breaker Selector",
+        "desc": "Select MCB / MCCB breaker."
+      },
+      "powerCalculator": {
+        "title": "Power Calculator",
+        "desc": "Calculate 1-phase / 3-phase electrical power."
+      }
+    },
+    "serviceCommissioning": {
+      "name": "Service & Commissioning",
+      "serviceChecklist": {
+        "title": "Service Checklist",
+        "desc": "Periodic HVAC maintenance checklist."
+      },
+      "commissioningReport": {
+        "title": "Commissioning Report",
+        "desc": "System commissioning and acceptance report."
+      },
+      "measurementLogger": {
+        "title": "Measurement Logger",
+        "desc": "Log field measurement data."
+      },
+      "equipmentDatabase": {
+        "title": "Equipment Database",
+        "desc": "HVAC equipment database."
+      },
+      "errorCodeLookup": {
+        "title": "Error Code Lookup",
+        "desc": "Look up common AC error codes."
+      }
+    }
   },
   "nc": "{value} ({count})"
 }

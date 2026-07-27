@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -86,9 +87,9 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Sizing Hộp VAV',
-          style: TextStyle(
+        title: Text(
+          'airDistribution.vavBoxSizing.title'.tr(),
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -125,7 +126,7 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
       children: [
         Expanded(
           child: _buildToggleButton(
-            label: 'Metric (SI)',
+            label: 'calc.metric'.tr(),
             isSelected: isMetric,
             onTap: () => notifier.onUnitSystemChanged(UnitSystem.metric),
           ),
@@ -133,7 +134,7 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: _buildToggleButton(
-            label: 'Imperial (IP)',
+            label: 'calc.imperial'.tr(),
             isSelected: !isMetric,
             onTap: () => notifier.onUnitSystemChanged(UnitSystem.imperial),
           ),
@@ -187,13 +188,13 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('PHƯƠNG PHÁP TÍNH'),
+          _sectionTitle('airDistribution.vavBoxSizing.sectionMethod'.tr()),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 child: _buildToggleButton(
-                  label: 'Theo Tải Lạnh',
+                  label: 'airDistribution.vavBoxSizing.methodByCoolingLoad'.tr(),
                   isSelected: state.input.method == SizingMethod.byCoolingLoad,
                   onTap: () =>
                       notifier.onMethodChanged(SizingMethod.byCoolingLoad),
@@ -202,7 +203,7 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: _buildToggleButton(
-                  label: 'Theo Lưu Lượng',
+                  label: 'airDistribution.vavBoxSizing.methodByAirflow'.tr(),
                   isSelected: state.input.method == SizingMethod.byAirflow,
                   onTap: () => notifier.onMethodChanged(SizingMethod.byAirflow),
                 ),
@@ -212,7 +213,7 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
           if (state.input.method == SizingMethod.byAirflow) ...[
             const SizedBox(height: 16),
             _buildInputField(
-              label: 'Lưu lượng thiết kế',
+              label: 'airDistribution.vavBoxSizing.fieldDesignAirflow'.tr(),
               suffix: airflowSuffix,
               controller: _airflowController,
               onChanged: (v) {
@@ -245,10 +246,10 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('TẢI NHIỆT'),
+          _sectionTitle('airDistribution.vavBoxSizing.sectionLoad'.tr()),
           const SizedBox(height: 16),
           _buildInputField(
-            label: 'Tải lạnh',
+            label: 'airDistribution.vavBoxSizing.fieldCoolingLoad'.tr(),
             suffix: loadSuffix,
             controller: _coolingLoadController,
             onChanged: (v) {
@@ -258,7 +259,7 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
           ),
           const Divider(color: AppColors.divider),
           _buildInputField(
-            label: 'Tải sưởi',
+            label: 'airDistribution.vavBoxSizing.fieldHeatingLoad'.tr(),
             suffix: loadSuffix,
             controller: _heatingLoadController,
             onChanged: (v) {
@@ -287,10 +288,10 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('NHIỆT ĐỘ THIẾT KẾ'),
+          _sectionTitle('airDistribution.vavBoxSizing.sectionTemperature'.tr()),
           const SizedBox(height: 16),
           _buildInputField(
-            label: 'Nhiệt độ cấp (SAT)',
+            label: 'airDistribution.vavBoxSizing.fieldSat'.tr(),
             suffix: tempSuffix,
             controller: _satController,
             onChanged: (v) {
@@ -300,7 +301,7 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
           ),
           const Divider(color: AppColors.divider),
           _buildInputField(
-            label: 'Nhiệt độ phòng (mùa lạnh)',
+            label: 'airDistribution.vavBoxSizing.fieldRoomCooling'.tr(),
             suffix: tempSuffix,
             controller: _roomController,
             onChanged: (v) {
@@ -310,7 +311,7 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
           ),
           const Divider(color: AppColors.divider),
           _buildInputField(
-            label: 'Nhiệt độ phòng (mùa sưởi)',
+            label: 'airDistribution.vavBoxSizing.fieldRoomHeating'.tr(),
             suffix: tempSuffix,
             controller: _roomHeatController,
             onChanged: (v) {
@@ -323,7 +324,7 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
               state.input.boxType != VavBoxType.seriesFanPowered) ...[
             const Divider(color: AppColors.divider),
             _buildInputField(
-              label: 'Nhiệt độ gió sơ cấp',
+              label: 'airDistribution.vavBoxSizing.fieldPrimaryAirTemp'.tr(),
               suffix: tempSuffix,
               controller: _primaryController,
               onChanged: (v) {
@@ -358,21 +359,21 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _buildTempNode(
-                'SAT',
+                'airDistribution.vavBoxSizing.nodeLabelSat'.tr(),
                 sat,
                 tempSuffix: isMetric ? '°C' : '°F',
                 color: Colors.cyan,
                 icon: Icons.ac_unit,
               ),
               _buildTempNode(
-                'Room',
+                'airDistribution.vavBoxSizing.nodeLabelRoom'.tr(),
                 room,
                 tempSuffix: isMetric ? '°C' : '°F',
                 color: Colors.green,
                 icon: Icons.home,
               ),
               _buildTempNode(
-                'Room (H)',
+                'airDistribution.vavBoxSizing.nodeLabelRoomHeat'.tr(),
                 roomHeat,
                 tempSuffix: isMetric ? '°C' : '°F',
                 color: Colors.orange,
@@ -446,7 +447,7 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _sectionTitle('LƯU LƯỢNG TỐI THIỂU'),
+              _sectionTitle('airDistribution.vavBoxSizing.sectionMinAirflow'.tr()),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -515,7 +516,7 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('LOẠI HỘP VAV'),
+          _sectionTitle('airDistribution.vavBoxSizing.sectionBoxType'.tr()),
           const SizedBox(height: 12),
           ...VavBoxCatalog.definitions.map((def) {
             final selected = state.input.boxType == def.type;
@@ -578,9 +579,9 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
                                       ),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
-                                    child: const Text(
-                                      'REHEAT',
-                                      style: TextStyle(
+                                    child: Text(
+                                      'airDistribution.vavBoxSizing.badgeReheat'.tr(),
+                                      style: const TextStyle(
                                         color: Colors.orange,
                                         fontSize: 9,
                                         fontWeight: FontWeight.bold,
@@ -626,7 +627,7 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 16),
-        _sectionTitle('KẾT QUẢ'),
+        _sectionTitle('airDistribution.vavBoxSizing.sectionResult'.tr()),
         const SizedBox(height: 12),
 
         // Hero — Recommended size
@@ -644,9 +645,9 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
             ),
             child: Column(
               children: [
-                const Text(
-                  'SIZE ĐỀ XUẤT',
-                  style: TextStyle(
+                Text(
+                  'airDistribution.vavBoxSizing.labelRecommendedSize'.tr(),
+                  style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
@@ -680,7 +681,12 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    'Max: ${r.selectedSize!.maxCfm.toStringAsFixed(0)} CFM · Min: ${r.selectedSize!.minCfm.toStringAsFixed(0)} CFM',
+                    'airDistribution.vavBoxSizing.sizeRangeBadge'.tr(
+                      namedArgs: {
+                        'max': r.selectedSize!.maxCfm.toStringAsFixed(0),
+                        'min': r.selectedSize!.minCfm.toStringAsFixed(0),
+                      },
+                    ),
                     style: const TextStyle(
                       color: AppColors.accentBright,
                       fontSize: 11,
@@ -703,7 +709,7 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
               size: 18,
             ),
             const SizedBox(width: 8),
-            _sectionTitle('VÙNG VẬN HÀNH'),
+            _sectionTitle('airDistribution.vavBoxSizing.labelOperatingRange'.tr()),
           ],
         ),
         const SizedBox(height: 12),
@@ -720,7 +726,7 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
               size: 18,
             ),
             const SizedBox(width: 8),
-            _sectionTitle('CHI TIẾT LƯU LƯỢNG'),
+            _sectionTitle('airDistribution.vavBoxSizing.labelFlowDetails'.tr()),
           ],
         ),
         const SizedBox(height: 12),
@@ -733,7 +739,7 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
             children: [
               const Icon(Icons.whatshot, color: Colors.orange, size: 18),
               const SizedBox(width: 8),
-              _sectionTitle('CÔNG SUẤT REHEAT'),
+              _sectionTitle('airDistribution.vavBoxSizing.labelReheatCapacity'.tr()),
             ],
           ),
           const SizedBox(height: 12),
@@ -769,12 +775,16 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Operating Range',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+              Text(
+                'airDistribution.vavBoxSizing.operatingRangeTitle'.tr(),
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
               ),
               Text(
-                'Turndown: ${(r.turndownRatio * 100).toStringAsFixed(0)}%',
+                'airDistribution.vavBoxSizing.turndownLabel'.tr(
+                  namedArgs: {
+                    'value': (r.turndownRatio * 100).toStringAsFixed(0),
+                  },
+                ),
                 style: const TextStyle(
                   color: AppColors.accentBright,
                   fontSize: 11,
@@ -863,23 +873,38 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
             spacing: 12,
             runSpacing: 4,
             children: [
-              _legendDot('Cooling', Colors.cyan),
-              if (heatingC > 0) _legendDot('Heating', Colors.orange),
-              _legendDot('Min CFM', Colors.amber),
+              _legendDot(
+                'airDistribution.vavBoxSizing.legendCooling'.tr(),
+                Colors.cyan,
+              ),
+              if (heatingC > 0)
+                _legendDot(
+                  'airDistribution.vavBoxSizing.legendHeating'.tr(),
+                  Colors.orange,
+                ),
+              _legendDot(
+                'airDistribution.vavBoxSizing.legendMinCfm'.tr(),
+                Colors.amber,
+              ),
             ],
           ),
           const SizedBox(height: 12),
           _buildDetailRow(
-            'Max CFM',
+            'airDistribution.vavBoxSizing.rowMaxCfm'.tr(),
             '${maxC.toStringAsFixed(0)} CFM · ${(maxC / 2118.88 * 3600).toStringAsFixed(0)} m³/h',
           ),
           _buildDetailRow(
-            'Min CFM',
+            'airDistribution.vavBoxSizing.rowMinCfm'.tr(),
             '${minC.toStringAsFixed(0)} CFM · ${(minC / 2118.88 * 3600).toStringAsFixed(0)} m³/h',
           ),
           _buildDetailRow(
-            'Size Capacity',
-            '${sizeMax.toStringAsFixed(0)} CFM (max ${r.selectedSize?.inletDiameterIn ?? "?"}")',
+            'airDistribution.vavBoxSizing.rowSizeCapacity'.tr(),
+            'airDistribution.vavBoxSizing.sizeCapacityValue'.tr(
+              namedArgs: {
+                'capacity': sizeMax.toStringAsFixed(0),
+                'inlet': '${r.selectedSize?.inletDiameterIn ?? "?"}',
+              },
+            ),
           ),
         ],
       ),
@@ -915,20 +940,20 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
       child: Column(
         children: [
           _buildDetailRow(
-            'Cooling CFM',
+            'airDistribution.vavBoxSizing.rowCoolingCfm'.tr(),
             '${r.coolingCfm.toStringAsFixed(0)} CFM · ${r.coolingM3h.toStringAsFixed(0)} m³/h',
           ),
           if (r.heatingCfm > 0)
             _buildDetailRow(
-              'Heating CFM',
+              'airDistribution.vavBoxSizing.rowHeatingCfm'.tr(),
               '${r.heatingCfm.toStringAsFixed(0)} CFM · ${(r.heatingCfm / 2118.88 * 3600).toStringAsFixed(0)} m³/h',
             ),
           _buildDetailRow(
-            'Design ΔT (cooling)',
+            'airDistribution.vavBoxSizing.rowDesignDeltaT'.tr(),
             '${r.designDeltaTF.toStringAsFixed(1)}°F · ${r.designDeltaTK.toStringAsFixed(1)}°C',
           ),
           _buildDetailRow(
-            'ΔT Ratio (C/H)',
+            'airDistribution.vavBoxSizing.rowDeltaTRatio'.tr(),
             r.heatingCfm > 0
                 ? (r.coolingCfm / r.heatingCfm).toStringAsFixed(2)
                 : '—',
@@ -949,15 +974,15 @@ class _VavBoxSizingScreenState extends ConsumerState<VavBoxSizingScreen> {
       child: Column(
         children: [
           _buildDetailRow(
-            'Reheating CFM',
+            'airDistribution.vavBoxSizing.rowReheatingCfm'.tr(),
             '${r.reheatingCfm.toStringAsFixed(0)} CFM',
           ),
           _buildDetailRow(
-            'Reheat ΔT',
+            'airDistribution.vavBoxSizing.rowReheatDeltaT'.tr(),
             '${r.reheatingDeltaTF.toStringAsFixed(1)}°F',
           ),
           _buildDetailRow(
-            'Reheat Capacity',
+            'airDistribution.vavBoxSizing.rowReheatCapacity'.tr(),
             '${r.reheatCapacityBtuHr.toStringAsFixed(0)} Btu/h · ${r.reheatCapacityW.toStringAsFixed(0)} W',
           ),
         ],

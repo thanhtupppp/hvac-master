@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -73,7 +74,7 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'Tính Toán Thiết Kế Ống Gió',
+          'ductCalculator.title'.tr(),
           style: GoogleFonts.firaCode(
             color: Colors.white,
             fontSize: 18,
@@ -163,7 +164,7 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        'Metric',
+                        'calc.metric'.tr(),
                         style: TextStyle(
                           color: isMetric
                               ? Colors.white
@@ -189,7 +190,7 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        'Imperial',
+                        'calc.imperial'.tr(),
                         style: TextStyle(
                           color: !isMetric
                               ? Colors.white
@@ -230,7 +231,7 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        'Velocity',
+                        'ductCalculator.methodVelocity'.tr(),
                         style: TextStyle(
                           color: isVelocity
                               ? Colors.white
@@ -257,7 +258,7 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        'Friction',
+                        'ductCalculator.methodFriction'.tr(),
                         style: TextStyle(
                           color: !isVelocity
                               ? Colors.white
@@ -299,34 +300,34 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
             initialValue: state.input.systemType,
             dropdownColor: AppColors.bgCard,
             style: const TextStyle(color: Colors.white, fontSize: 15),
-            decoration: const InputDecoration(
-              labelText: 'Loại đường ống',
-              labelStyle: TextStyle(color: AppColors.textSecondary),
+            decoration: InputDecoration(
+              labelText: 'ductCalculator.labelDuctType'.tr(),
+              labelStyle: const TextStyle(color: AppColors.textSecondary),
               border: InputBorder.none,
             ),
             items: SystemType.values.map((t) {
               String name = '';
               switch (t) {
                 case SystemType.supplyMain:
-                  name = 'Supply Main';
+                  name = 'ductCalculator.systemSupplyMain'.tr();
                   break;
                 case SystemType.supplyBranch:
-                  name = 'Supply Branch';
+                  name = 'ductCalculator.systemSupplyBranch'.tr();
                   break;
                 case SystemType.returnMain:
-                  name = 'Return Main';
+                  name = 'ductCalculator.systemReturnMain'.tr();
                   break;
                 case SystemType.exhaust:
-                  name = 'Exhaust';
+                  name = 'ductCalculator.systemExhaust'.tr();
                   break;
                 case SystemType.custom:
-                  name = 'Custom';
+                  name = 'ductCalculator.systemCustom'.tr();
                   break;
                 case SystemType.hotWaterPipe:
-                  name = 'Hot Water Pipe';
+                  name = 'ductCalculator.systemHotWaterPipe'.tr();
                   break;
                 case SystemType.chilledWaterPipe:
-                  name = 'Chilled Water Pipe';
+                  name = 'ductCalculator.systemChilledWaterPipe'.tr();
                   break;
               }
               return DropdownMenuItem(value: t, child: Text(name));
@@ -340,7 +341,7 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
           const Divider(color: AppColors.divider),
           _buildField(
             key: const Key('flowRateField'),
-            label: 'Lưu lượng gió',
+            label: 'ductCalculator.labelFlow'.tr(),
             suffix: isMetric ? 'm³/h' : 'CFM',
             controller: _flowController,
             onChanged: (val) {
@@ -352,7 +353,7 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
             const Divider(color: AppColors.divider),
             _buildField(
               key: const Key('velocityField'),
-              label: 'Vận tốc thiết kế',
+              label: 'ductCalculator.labelVelocity'.tr(),
               suffix: isMetric ? 'm/s' : 'fpm',
               controller: _velocityController,
               onChanged: (val) {
@@ -364,7 +365,7 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
             const Divider(color: AppColors.divider),
             _buildField(
               key: const Key('frictionField'),
-              label: 'Độ tổn thất ma sát',
+              label: 'ductCalculator.labelFriction'.tr(),
               suffix: isMetric ? 'Pa/m' : 'in.wg/100ft',
               controller: _frictionController,
               onChanged: (val) {
@@ -440,9 +441,9 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
       ),
       child: Column(
         children: [
-          const Text(
-            'ỐNG TRÒN GỢI Ý (HERO)',
-            style: TextStyle(
+          Text(
+            'ductCalculator.roundHero'.tr(),
+            style: const TextStyle(
               color: AppColors.textSecondary,
               fontSize: 11,
               fontWeight: FontWeight.bold,
@@ -459,7 +460,12 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            '(Tính toán: ${round.calculatedDiameter.toStringAsFixed(1)} $suffix)',
+            'ductCalculator.calcNote'.tr(
+              namedArgs: {
+                'value': round.calculatedDiameter.toStringAsFixed(1),
+                'unit': suffix,
+              },
+            ),
             style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
           ),
           const SizedBox(height: 16),
@@ -467,11 +473,11 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               _buildSpecItem(
-                'Vận tốc',
+                'ductCalculator.specVelocity'.tr(),
                 '${round.velocity.toStringAsFixed(1)} ${isMetric ? 'm/s' : 'fpm'}',
               ),
               _buildSpecItem(
-                'Ma sát',
+                'ductCalculator.specFriction'.tr(),
                 '${round.frictionRate.toStringAsFixed(2)} ${isMetric ? 'Pa/m' : 'in.wg/100ft'}',
               ),
             ],
@@ -514,9 +520,9 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
       key: const Key('rectangleSection'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'ỐNG CHỮ NHẬT ĐỀ XUẤT (BEST)',
-          style: TextStyle(
+        Text(
+          'ductCalculator.rectBest'.tr(),
+          style: const TextStyle(
             color: AppColors.textSecondary,
             fontSize: 11,
             fontWeight: FontWeight.bold,
@@ -559,12 +565,17 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Vận tốc: ${top.velocity.toStringAsFixed(1)} ${isMetric ? 'm/s' : 'fpm'}',
+                    'ductCalculator.velocityLabel'.tr(
+                      namedArgs: {
+                        'value': top.velocity.toStringAsFixed(1),
+                        'unit': isMetric ? 'm/s' : 'fpm',
+                      },
+                    ),
                     style: const TextStyle(color: AppColors.textSecondary),
                   ),
-                  const Text(
-                    '✓ RECOMMENDED SIZE',
-                    style: TextStyle(
+                  Text(
+                    'ductCalculator.recommendedSize'.tr(),
+                    style: const TextStyle(
                       color: Colors.green,
                       fontWeight: FontWeight.bold,
                       fontSize: 11,
@@ -576,9 +587,9 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
           ),
         ),
         const SizedBox(height: 20),
-        const Text(
-          'PHƯƠNG ÁN KHÁC (MORE OPTIONS)',
-          style: TextStyle(
+        Text(
+          'ductCalculator.rectAlternatives'.tr(),
+          style: const TextStyle(
             color: AppColors.textSecondary,
             fontSize: 11,
             fontWeight: FontWeight.bold,
@@ -598,10 +609,17 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
                 ),
               ),
               subtitle: Text(
-                'Vận tốc: ${opt.velocity.toStringAsFixed(1)} ${isMetric ? 'm/s' : 'fpm'}',
+                'ductCalculator.velocityLabel'.tr(
+                  namedArgs: {
+                    'value': opt.velocity.toStringAsFixed(1),
+                    'unit': isMetric ? 'm/s' : 'fpm',
+                  },
+                ),
               ),
               trailing: Text(
-                '${opt.stars} Sao',
+                'ductCalculator.stars'.tr(
+                  namedArgs: {'count': opt.stars.toString()},
+                ),
                 style: const TextStyle(
                   color: Colors.amber,
                   fontWeight: FontWeight.bold,

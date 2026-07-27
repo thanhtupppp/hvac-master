@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -80,9 +81,9 @@ class _GrilleSelectionScreenState extends ConsumerState<GrilleSelectionScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Chọn Cửa Gió Hồi/Xả',
-          style: TextStyle(
+        title: Text(
+          'airDistribution.grilleSelection.title'.tr(),
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -125,16 +126,16 @@ class _GrilleSelectionScreenState extends ConsumerState<GrilleSelectionScreen> {
     return Row(
       children: [
         Expanded(
-          child: _toggleButton(
-            'Metric (SI)',
+          child:           _toggleButton(
+            'calc.metric'.tr(),
             isMetric,
             () => notifier.onUnitSystemChanged(UnitSystem.metric),
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _toggleButton(
-            'Imperial (IP)',
+          child:           _toggleButton(
+            'calc.imperial'.tr(),
             !isMetric,
             () => notifier.onUnitSystemChanged(UnitSystem.imperial),
           ),
@@ -182,7 +183,7 @@ class _GrilleSelectionScreenState extends ConsumerState<GrilleSelectionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('ỨNG DỤNG'),
+          _sectionTitle('airDistribution.grilleSelection.sectionApplication'.tr()),
           const SizedBox(height: 12),
           GridView.count(
             shrinkWrap: true,
@@ -213,22 +214,22 @@ class _GrilleSelectionScreenState extends ConsumerState<GrilleSelectionScreen> {
     Color color;
     switch (app) {
       case GrilleApplication.returnAir:
-        label = 'Hồi gió\n(Return)';
+        label = 'airDistribution.grilleSelection.appReturnAir'.tr();
         icon = Icons.wind_power;
         color = Colors.blue;
         break;
       case GrilleApplication.exhaustAir:
-        label = 'Xả\n(Exhaust)';
+        label = 'airDistribution.grilleSelection.appExhaustAir'.tr();
         icon = Icons.outbond;
         color = Colors.grey;
         break;
       case GrilleApplication.transferAir:
-        label = 'Chuyển phòng\n(Transfer)';
+        label = 'airDistribution.grilleSelection.appTransferAir'.tr();
         icon = Icons.swap_horiz;
         color = Colors.purple;
         break;
       case GrilleApplication.supplyAirWall:
-        label = 'Cấp gió tường\n(Wall Supply)';
+        label = 'airDistribution.grilleSelection.appSupplyAirWall'.tr();
         icon = Icons.air;
         color = Colors.teal;
         break;
@@ -316,66 +317,95 @@ class _GrilleSelectionScreenState extends ConsumerState<GrilleSelectionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('THÔNG SỐ ĐẦU VÀO'),
+          _sectionTitle('airDistribution.grilleSelection.sectionInput'.tr()),
           const SizedBox(height: 12),
           // Method toggle
           Row(
             children: [
               Expanded(
-                child: _toggleButton('Theo CFM', !_byRoomArea, () {
-                  setState(() => _byRoomArea = false);
-                  notifier.onByRoomAreaChanged(false);
-                }),
+                child: _toggleButton(
+                  'airDistribution.grilleSelection.methodByCfm'.tr(),
+                  !_byRoomArea,
+                  () {
+                    setState(() => _byRoomArea = false);
+                    notifier.onByRoomAreaChanged(false);
+                  },
+                ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: _toggleButton('Theo Phòng', _byRoomArea, () {
-                  setState(() => _byRoomArea = true);
-                  notifier.onByRoomAreaChanged(true);
-                }),
+                child: _toggleButton(
+                  'airDistribution.grilleSelection.methodByRoom'.tr(),
+                  _byRoomArea,
+                  () {
+                    setState(() => _byRoomArea = true);
+                    notifier.onByRoomAreaChanged(true);
+                  },
+                ),
               ),
             ],
           ),
           const SizedBox(height: 16),
 
           if (_byRoomArea) ...[
-            _inputField('Diện tích phòng', areaSuffix, _areaController, (v) {
-              final d = double.tryParse(v);
-              if (d != null) notifier.onRoomAreaChanged(d);
-            }),
+            _inputField(
+              'airDistribution.grilleSelection.fieldRoomArea'.tr(),
+              areaSuffix,
+              _areaController,
+              (v) {
+                final d = double.tryParse(v);
+                if (d != null) notifier.onRoomAreaChanged(d);
+              },
+            ),
             const Divider(color: AppColors.divider),
-            _inputField('Chiều cao trần', lengthSuffix, _ceilingController, (
-              v,
-            ) {
-              final d = double.tryParse(v);
-              if (d != null) notifier.onCeilingHeightChanged(d);
-            }),
+            _inputField(
+              'airDistribution.grilleSelection.fieldCeilingHeight'.tr(),
+              lengthSuffix,
+              _ceilingController,
+              (v) {
+                final d = double.tryParse(v);
+                if (d != null) notifier.onCeilingHeightChanged(d);
+              },
+            ),
             const Divider(color: AppColors.divider),
-            _inputField('ACH mục tiêu', 'lần/giờ', _achController, (v) {
-              final d = double.tryParse(v);
-              if (d != null) notifier.onAchChanged(d);
-            }),
+            _inputField(
+              'airDistribution.grilleSelection.fieldAch'.tr(),
+              'common.achUnit'.tr(),
+              _achController,
+              (v) {
+                final d = double.tryParse(v);
+                if (d != null) notifier.onAchChanged(d);
+              },
+            ),
             const Divider(color: AppColors.divider),
-            _inputField('Tổng lưu lượng (kết quả)', volSuffix, _cfmController, (
-              v,
-            ) {
-              final d = double.tryParse(v);
-              if (d != null) notifier.onTotalCfmChanged(d);
-            }),
+            _inputField(
+              'airDistribution.grilleSelection.fieldTotalCfmResult'.tr(),
+              volSuffix,
+              _cfmController,
+              (v) {
+                final d = double.tryParse(v);
+                if (d != null) notifier.onTotalCfmChanged(d);
+              },
+            ),
           ] else
-            _inputField('Tổng lưu lượng', volSuffix, _cfmController, (v) {
-              final d = double.tryParse(v);
-              if (d != null) notifier.onTotalCfmChanged(d);
-            }),
+            _inputField(
+              'airDistribution.grilleSelection.fieldTotalCfm'.tr(),
+              volSuffix,
+              _cfmController,
+              (v) {
+                final d = double.tryParse(v);
+                if (d != null) notifier.onTotalCfmChanged(d);
+              },
+            ),
 
           const Divider(color: AppColors.divider),
           // Grille count stepper
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Số lượng grille',
-                  style: TextStyle(
+                  'airDistribution.grilleSelection.labelGrilleCount'.tr(),
+                  style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 14,
                   ),
@@ -417,7 +447,7 @@ class _GrilleSelectionScreenState extends ConsumerState<GrilleSelectionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('LOẠI GRILLE'),
+          _sectionTitle('airDistribution.grilleSelection.sectionGrilleType'.tr()),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -462,13 +492,13 @@ class _GrilleSelectionScreenState extends ConsumerState<GrilleSelectionScreen> {
   String _grilleLabel(GrilleType type) {
     switch (type) {
       case GrilleType.returnGrille:
-        return 'Miệng gió hồi';
+        return 'airDistribution.grilleSelection.typeReturnGrille'.tr();
       case GrilleType.eggCrate:
-        return 'Lưới trứng (Egg Crate)';
+        return 'airDistribution.grilleSelection.typeEggCrate'.tr();
       case GrilleType.linearBar:
-        return 'Thanh khe';
+        return 'airDistribution.grilleSelection.typeLinearBar'.tr();
       case GrilleType.supplyRegister:
-        return 'Register (tường)';
+        return 'airDistribution.grilleSelection.typeSupplyRegister'.tr();
     }
   }
 
@@ -491,7 +521,7 @@ class _GrilleSelectionScreenState extends ConsumerState<GrilleSelectionScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _sectionTitle('TIÊU CHÍ THIẾT KẾ'),
+              _sectionTitle('airDistribution.grilleSelection.sectionCriteria'.tr()),
               IconButton(
                 icon: Icon(
                   _criteriaExpanded ? Icons.expand_less : Icons.expand_more,
@@ -506,10 +536,10 @@ class _GrilleSelectionScreenState extends ConsumerState<GrilleSelectionScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Vận tốc mặt tối đa',
-                    style: TextStyle(
+                    'airDistribution.grilleSelection.labelMaxFaceVelocity'.tr(),
+                    style: const TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 14,
                     ),
@@ -527,10 +557,10 @@ class _GrilleSelectionScreenState extends ConsumerState<GrilleSelectionScreen> {
             const Divider(color: AppColors.divider),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'NC rating tối đa',
-                    style: TextStyle(
+                    'airDistribution.grilleSelection.labelMaxNc'.tr(),
+                    style: const TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 14,
                     ),
@@ -605,7 +635,7 @@ class _GrilleSelectionScreenState extends ConsumerState<GrilleSelectionScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 16),
-        _sectionTitle('KẾT QUẢ'),
+        _sectionTitle('airDistribution.grilleSelection.sectionResult'.tr()),
         const SizedBox(height: 12),
 
         // App badge
@@ -651,9 +681,9 @@ class _GrilleSelectionScreenState extends ConsumerState<GrilleSelectionScreen> {
             ),
             child: Column(
               children: [
-                const Text(
-                  'SIZE ĐỀ XUẤT',
-                  style: TextStyle(
+                Text(
+                  'airDistribution.grilleSelection.labelRecommendedSize'.tr(),
+                  style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
@@ -682,9 +712,18 @@ class _GrilleSelectionScreenState extends ConsumerState<GrilleSelectionScreen> {
                   runSpacing: 8,
                   alignment: WrapAlignment.center,
                   children: [
-                    _statBadge('CFM/grille', r.cfmPerGrille.toStringAsFixed(0)),
-                    _statBadge('Tổng', r.totalCfm.toStringAsFixed(0)),
-                    _statBadge('Số lượng', '${r.grilleCount}'),
+                    _statBadge(
+                      'airDistribution.grilleSelection.statCfmPerGrille'.tr(),
+                      r.cfmPerGrille.toStringAsFixed(0),
+                    ),
+                    _statBadge(
+                      'airDistribution.grilleSelection.statTotal'.tr(),
+                      r.totalCfm.toStringAsFixed(0),
+                    ),
+                    _statBadge(
+                      'airDistribution.grilleSelection.statCount'.tr(),
+                      '${r.grilleCount}',
+                    ),
                   ],
                 ),
               ],
@@ -702,7 +741,7 @@ class _GrilleSelectionScreenState extends ConsumerState<GrilleSelectionScreen> {
               size: 18,
             ),
             const SizedBox(width: 8),
-            _sectionTitle('BẢNG SO SÁNH SIZE'),
+            _sectionTitle('airDistribution.grilleSelection.labelComparisonTable'.tr()),
           ],
         ),
         const SizedBox(height: 12),
@@ -769,11 +808,26 @@ class _GrilleSelectionScreenState extends ConsumerState<GrilleSelectionScreen> {
             ),
             child: Row(
               children: [
-                _tableHeader('Size', flex: 2),
-                _tableHeader('V_mặt', flex: 2),
-                _tableHeader('V_cổ', flex: 2),
-                _tableHeader('NC', flex: 1),
-                _tableHeader('ΔP', flex: 2),
+                _tableHeader(
+                  'airDistribution.grilleSelection.tableSize'.tr(),
+                  flex: 2,
+                ),
+                _tableHeader(
+                  'airDistribution.grilleSelection.tableFaceVelocity'.tr(),
+                  flex: 2,
+                ),
+                _tableHeader(
+                  'airDistribution.grilleSelection.tableNeckVelocity'.tr(),
+                  flex: 2,
+                ),
+                _tableHeader(
+                  'airDistribution.grilleSelection.tableNc'.tr(),
+                  flex: 1,
+                ),
+                _tableHeader(
+                  'airDistribution.grilleSelection.tableDeltaP'.tr(),
+                  flex: 2,
+                ),
                 _tableHeader('', flex: 1),
               ],
             ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -89,9 +90,9 @@ class _DiffuserSelectionScreenState
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Chọn Diffuser / Miệng Gió',
-          style: TextStyle(
+        title: Text(
+          'airDistribution.diffuser.title'.tr(),
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -131,7 +132,7 @@ class _DiffuserSelectionScreenState
       children: [
         Expanded(
           child: _toggleButton(
-            'Metric (SI)',
+            'airDistribution.diffuser.unitMetric'.tr(),
             isMetric,
             () => notifier.onUnitSystemChanged(UnitSystem.metric),
           ),
@@ -139,7 +140,7 @@ class _DiffuserSelectionScreenState
         const SizedBox(width: 8),
         Expanded(
           child: _toggleButton(
-            'Imperial (IP)',
+            'airDistribution.diffuser.unitImperial'.tr(),
             !isMetric,
             () => notifier.onUnitSystemChanged(UnitSystem.imperial),
           ),
@@ -189,13 +190,13 @@ class _DiffuserSelectionScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('PHƯƠNG PHÁP'),
+          _sectionTitle('airDistribution.diffuser.methodTitle'.tr()),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 child: _toggleButton(
-                  'Theo Lưu Lượng',
+                  'airDistribution.diffuser.methodByAirflow'.tr(),
                   state.input.method == DiffuserSizingMethod.byAirflow,
                   () =>
                       notifier.onMethodChanged(DiffuserSizingMethod.byAirflow),
@@ -204,7 +205,7 @@ class _DiffuserSelectionScreenState
               const SizedBox(width: 6),
               Expanded(
                 child: _toggleButton(
-                  'Theo Phòng',
+                  'airDistribution.diffuser.methodByRoom'.tr(),
                   state.input.method == DiffuserSizingMethod.byRoom,
                   () => notifier.onMethodChanged(DiffuserSizingMethod.byRoom),
                 ),
@@ -212,7 +213,7 @@ class _DiffuserSelectionScreenState
               const SizedBox(width: 6),
               Expanded(
                 child: _toggleButton(
-                  'Theo ACH',
+                  'airDistribution.diffuser.methodByAch'.tr(),
                   state.input.method == DiffuserSizingMethod.byAch,
                   () => notifier.onMethodChanged(DiffuserSizingMethod.byAch),
                 ),
@@ -239,30 +240,45 @@ class _DiffuserSelectionScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('KÍCH THƯỚC PHÒNG'),
+          _sectionTitle('airDistribution.diffuser.roomSizeTitle'.tr()),
           const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
-                child: _inputField('Dài', lengthSuffix, _lengthController, (v) {
-                  final d = double.tryParse(v);
-                  if (d != null) notifier.onRoomLengthChanged(d);
-                }),
+                child: _inputField(
+                  'airDistribution.diffuser.fieldLength'.tr(),
+                  lengthSuffix,
+                  _lengthController,
+                  (v) {
+                    final d = double.tryParse(v);
+                    if (d != null) notifier.onRoomLengthChanged(d);
+                  },
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _inputField('Rộng', lengthSuffix, _widthController, (v) {
-                  final d = double.tryParse(v);
-                  if (d != null) notifier.onRoomWidthChanged(d);
-                }),
+                child: _inputField(
+                  'airDistribution.diffuser.fieldWidth'.tr(),
+                  lengthSuffix,
+                  _widthController,
+                  (v) {
+                    final d = double.tryParse(v);
+                    if (d != null) notifier.onRoomWidthChanged(d);
+                  },
+                ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          _inputField('Chiều cao trần', lengthSuffix, _ceilingController, (v) {
-            final d = double.tryParse(v);
-            if (d != null) notifier.onCeilingHeightChanged(d);
-          }),
+          _inputField(
+            'airDistribution.diffuser.fieldCeiling'.tr(),
+            lengthSuffix,
+            _ceilingController,
+            (v) {
+              final d = double.tryParse(v);
+              if (d != null) notifier.onCeilingHeightChanged(d);
+            },
+          ),
         ],
       ),
     );
@@ -284,29 +300,42 @@ class _DiffuserSelectionScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('LƯU LƯỢNG & ACH'),
+          _sectionTitle('airDistribution.diffuser.airflowTitle'.tr()),
           const SizedBox(height: 16),
           if (state.input.method == DiffuserSizingMethod.byAirflow)
-            _inputField('Tổng lưu lượng', volSuffix, _cfmController, (v) {
-              final d = double.tryParse(v);
-              if (d != null) notifier.onTotalCfmChanged(d);
-            }),
+            _inputField(
+              'airDistribution.diffuser.fieldTotalAirflow'.tr(),
+              volSuffix,
+              _cfmController,
+              (v) {
+                final d = double.tryParse(v);
+                if (d != null) notifier.onTotalCfmChanged(d);
+              },
+            ),
           if (state.input.method == DiffuserSizingMethod.byAch) ...[
-            _inputField('ACH mục tiêu', 'lần/giờ', _achController, (v) {
-              final d = double.tryParse(v);
-              if (d != null) notifier.onAchChanged(d);
-            }),
+            _inputField(
+              'airDistribution.diffuser.fieldAchTarget'.tr(),
+              'lần/giờ',
+              _achController,
+              (v) {
+                final d = double.tryParse(v);
+                if (d != null) notifier.onAchChanged(d);
+              },
+            ),
             const Divider(color: AppColors.divider),
-            _inputField('Tổng lưu lượng (kết quả)', volSuffix, _cfmController, (
-              v,
-            ) {
-              final d = double.tryParse(v);
-              if (d != null) notifier.onTotalCfmChanged(d);
-            }),
+            _inputField(
+              'airDistribution.diffuser.fieldAirflowResult'.tr(),
+              volSuffix,
+              _cfmController,
+              (v) {
+                final d = double.tryParse(v);
+                if (d != null) notifier.onTotalCfmChanged(d);
+              },
+            ),
           ],
           if (state.input.method == DiffuserSizingMethod.byRoom) ...[
             _inputField(
-              'Tổng lưu lượng (cho phòng)',
+              'airDistribution.diffuser.fieldAirflowForRoom'.tr(),
               volSuffix,
               _cfmController,
               (v) {
@@ -319,10 +348,10 @@ class _DiffuserSelectionScreenState
           // Diffuser count stepper
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Số lượng diffuser',
-                  style: TextStyle(
+                  'airDistribution.diffuser.diffuserCount'.tr(),
+                  style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 14,
                   ),
@@ -362,7 +391,7 @@ class _DiffuserSelectionScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('LOẠI DIFFUSER'),
+          _sectionTitle('airDistribution.diffuser.diffuserTypeTitle'.tr()),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -439,7 +468,7 @@ class _DiffuserSelectionScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _sectionTitle('TIÊU CHÍ THIẾT KẾ'),
+              _sectionTitle('airDistribution.diffuser.advancedTitle'.tr()),
               IconButton(
                 icon: Icon(
                   _advancedExpanded ? Icons.expand_less : Icons.expand_more,
@@ -452,29 +481,42 @@ class _DiffuserSelectionScreenState
           ),
           if (_advancedExpanded) ...[
             const SizedBox(height: 8),
-            _inputField('Throw distance (mục tiêu)', 'ft', _throwController, (
-              v,
-            ) {
-              final d = double.tryParse(v);
-              if (d != null) notifier.onThrowDistanceChanged(d);
-            }),
+            _inputField(
+              'airDistribution.diffuser.fieldThrowDistance'.tr(),
+              'ft',
+              _throwController,
+              (v) {
+                final d = double.tryParse(v);
+                if (d != null) notifier.onThrowDistanceChanged(d);
+              },
+            ),
             const Divider(color: AppColors.divider),
-            _inputField('Chiều cao lắp đặt', 'ft', _mountController, (v) {
-              final d = double.tryParse(v);
-              if (d != null) notifier.onMountingHeightChanged(d);
-            }),
+            _inputField(
+              'airDistribution.diffuser.fieldMountingHeight'.tr(),
+              'ft',
+              _mountController,
+              (v) {
+                final d = double.tryParse(v);
+                if (d != null) notifier.onMountingHeightChanged(d);
+              },
+            ),
             const Divider(color: AppColors.divider),
-            _inputField('Vận tốc cổ tối đa', velSuffix, null, (v) {
-              final d = double.tryParse(v);
-              if (d != null) notifier.onMaxNeckVelocityChanged(d);
-            }),
+            _inputField(
+              'airDistribution.diffuser.fieldMaxNeckVelocity'.tr(),
+              velSuffix,
+              null,
+              (v) {
+                final d = double.tryParse(v);
+                if (d != null) notifier.onMaxNeckVelocityChanged(d);
+              },
+            ),
             const Divider(color: AppColors.divider),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'NC rating tối đa',
-                    style: TextStyle(
+                    'airDistribution.diffuser.fieldMaxNcRating'.tr(),
+                    style: const TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 14,
                     ),
@@ -549,7 +591,7 @@ class _DiffuserSelectionScreenState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 16),
-        _sectionTitle('KẾT QUẢ'),
+        _sectionTitle('airDistribution.diffuser.resultTitle'.tr()),
         const SizedBox(height: 12),
 
         // Hero card
@@ -567,9 +609,9 @@ class _DiffuserSelectionScreenState
             ),
             child: Column(
               children: [
-                const Text(
-                  'SIZE ĐỀ XUẤT',
-                  style: TextStyle(
+                Text(
+                  'airDistribution.diffuser.suggestedSize'.tr(),
+                  style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
@@ -578,9 +620,7 @@ class _DiffuserSelectionScreenState
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  r.selectedSize!.width == r.selectedSize!.length
-                      ? '${r.selectedSize!.width.toStringAsFixed(0)}" × ${r.selectedSize!.length.toStringAsFixed(0)}"'
-                      : '${r.selectedSize!.width.toStringAsFixed(0)}" × ${r.selectedSize!.length.toStringAsFixed(0)}"',
+                  '${r.selectedSize!.width.toStringAsFixed(0)}" × ${r.selectedSize!.length.toStringAsFixed(0)}"',
                   style: GoogleFonts.firaCode(
                     color: Colors.white,
                     fontSize: 28,
@@ -601,11 +641,17 @@ class _DiffuserSelectionScreenState
                   alignment: WrapAlignment.center,
                   children: [
                     _statBadge(
-                      'CFM/chiếc',
+                      'airDistribution.diffuser.cfmPerUnit'.tr(),
                       r.cfmPerDiffuser.toStringAsFixed(0),
                     ),
-                    _statBadge('Tổng CFM', r.totalCfm.toStringAsFixed(0)),
-                    _statBadge('Số lượng', '${r.diffuserCount}'),
+                    _statBadge(
+                      'airDistribution.diffuser.totalCfm'.tr(),
+                      r.totalCfm.toStringAsFixed(0),
+                    ),
+                    _statBadge(
+                      'airDistribution.diffuser.count'.tr(),
+                      '${r.diffuserCount}',
+                    ),
                   ],
                 ),
               ],
@@ -625,15 +671,18 @@ class _DiffuserSelectionScreenState
           child: Column(
             children: [
               _detailRow(
-                'Diện tích phòng',
+                'airDistribution.diffuser.roomArea'.tr(),
                 '${r.roomAreaSqFt.toStringAsFixed(0)} sqft · ${r.roomAreaM2.toStringAsFixed(1)} m²',
               ),
               _detailRow(
-                'Thể tích phòng',
+                'airDistribution.diffuser.roomVolume'.tr(),
                 '${r.roomVolumeFt3.toStringAsFixed(0)} ft³ · ${r.roomVolumeM3.toStringAsFixed(1)} m³',
               ),
               if (r.effectiveAch > 0)
-                _detailRow('ACH thực tế', r.effectiveAch.toStringAsFixed(1)),
+                _detailRow(
+                  'airDistribution.diffuser.actualAch'.tr(),
+                  r.effectiveAch.toStringAsFixed(1),
+                ),
             ],
           ),
         ),
@@ -648,7 +697,7 @@ class _DiffuserSelectionScreenState
               size: 18,
             ),
             const SizedBox(width: 8),
-            _sectionTitle('BẢNG SO SÁNH SIZE'),
+            _sectionTitle('airDistribution.diffuser.compareSizeTitle'.tr()),
           ],
         ),
         const SizedBox(height: 12),
@@ -716,11 +765,26 @@ class _DiffuserSelectionScreenState
             ),
             child: Row(
               children: [
-                _tableHeader('Size', flex: 2),
-                _tableHeader('V_cổ', flex: 2),
-                _tableHeader('Throw', flex: 2),
-                _tableHeader('NC', flex: 1),
-                _tableHeader('ΔP', flex: 2),
+                _tableHeader(
+                  'airDistribution.diffuser.colSize'.tr(),
+                  flex: 2,
+                ),
+                _tableHeader(
+                  'airDistribution.diffuser.colNeckVel'.tr(),
+                  flex: 2,
+                ),
+                _tableHeader(
+                  'airDistribution.diffuser.colThrow'.tr(),
+                  flex: 2,
+                ),
+                _tableHeader(
+                  'airDistribution.diffuser.colNc'.tr(),
+                  flex: 1,
+                ),
+                _tableHeader(
+                  'airDistribution.diffuser.colDp'.tr(),
+                  flex: 2,
+                ),
                 _tableHeader('', flex: 1),
               ],
             ),

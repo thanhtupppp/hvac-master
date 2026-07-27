@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/refrigerant_model.dart';
@@ -110,9 +111,9 @@ class _RefrigerantSelectorScreenState extends State<RefrigerantSelectorScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Chọn môi chất lạnh',
-          style: TextStyle(
+        title: Text(
+          'refrigerantSelector.title'.tr(),
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -149,9 +150,9 @@ class _RefrigerantSelectorScreenState extends State<RefrigerantSelectorScreen> {
                               color: Colors.white,
                               fontSize: 14,
                             ),
-                            decoration: const InputDecoration(
-                              hintText: 'Tìm kiếm...',
-                              hintStyle: TextStyle(
+                            decoration: InputDecoration(
+                              hintText: 'refrigerantSelector.hintSearch'.tr(),
+                              hintStyle: const TextStyle(
                                 color: AppColors.textMuted,
                                 fontSize: 14,
                               ),
@@ -226,7 +227,7 @@ class _RefrigerantSelectorScreenState extends State<RefrigerantSelectorScreen> {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              'Tất cả',
+                              'refrigerantSelector.tabAll'.tr(),
                               style: TextStyle(
                                 color: !_showFavoritesOnly
                                     ? Colors.white
@@ -262,7 +263,7 @@ class _RefrigerantSelectorScreenState extends State<RefrigerantSelectorScreen> {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              'Yêu thích',
+                              'refrigerantSelector.tabFavorites'.tr(),
                               style: TextStyle(
                                 color: _showFavoritesOnly
                                     ? Colors.white
@@ -285,10 +286,10 @@ class _RefrigerantSelectorScreenState extends State<RefrigerantSelectorScreen> {
           // Scrollable List
           Expanded(
             child: filtered.isEmpty
-                ? const Center(
+                ? Center(
                     child: Text(
-                      'Không tìm thấy môi chất lạnh nào.',
-                      style: TextStyle(
+                      'refrigerantSelector.empty'.tr(),
+                      style: const TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 14,
                       ),
@@ -502,7 +503,9 @@ class _RefrigerantSelectorScreenState extends State<RefrigerantSelectorScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '$totalFound Tìm thấy sản phẩm',
+                        'refrigerantSelector.foundCount'.tr(
+                          namedArgs: {'count': totalFound.toString()},
+                        ),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16,
@@ -531,9 +534,9 @@ class _RefrigerantSelectorScreenState extends State<RefrigerantSelectorScreen> {
                         });
                         setState(() {});
                       },
-                      child: const Text(
-                        'CÀI ĐẶT LẠI BỘ LỌC',
-                        style: TextStyle(
+                      child: Text(
+                        'refrigerantSelector.reset'.tr(),
+                        style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
                         ),
@@ -548,9 +551,9 @@ class _RefrigerantSelectorScreenState extends State<RefrigerantSelectorScreen> {
                       physics: const BouncingScrollPhysics(),
                       children: [
                         // Nhóm an toàn Section
-                        const Text(
-                          'Nhóm an toàn',
-                          style: TextStyle(
+                        Text(
+                          'refrigerantSelector.safetyGroup'.tr(),
+                          style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
@@ -605,9 +608,9 @@ class _RefrigerantSelectorScreenState extends State<RefrigerantSelectorScreen> {
                         const SizedBox(height: 24),
 
                         // Lớp Section
-                        const Text(
-                          'Lớp',
-                          style: TextStyle(
+                        Text(
+                          'refrigerantSelector.class'.tr(),
+                          style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
@@ -676,7 +679,9 @@ class _RefrigerantSelectorScreenState extends State<RefrigerantSelectorScreen> {
                       Navigator.pop(context);
                     },
                     child: Text(
-                      'Xem $totalFound Sản phẩm',
+                      'refrigerantSelector.viewProducts'.tr(
+                        namedArgs: {'count': totalFound.toString()},
+                      ),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,

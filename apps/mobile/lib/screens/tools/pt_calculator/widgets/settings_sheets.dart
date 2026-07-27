@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../pt_calculator_controller.dart';
@@ -29,14 +30,14 @@ class SettingsBottomSheet extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Cài đặt',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+              Text(
+                'pt.settings'.tr(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
                   Material(
                     color: const Color(0xFF334155),
                     shape: const CircleBorder(),
@@ -74,9 +75,9 @@ class SettingsBottomSheet extends StatelessWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Áp suất',
-                          style: TextStyle(
+                        Text(
+                          'pt.labelPressure'.tr(),
+                          style: const TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 11,
                           ),
@@ -123,7 +124,7 @@ class SettingsBottomSheet extends StatelessWidget {
 
               // Item 2: Temperature Unit
               _buildSegmentedSettingRow(
-                label: 'Nhiệt độ',
+                label: 'pt.labelTemp'.tr(),
                 value: controller.tempUnit,
                 options: ['°C', '°F'],
                 onChanged: (val) => controller.updateTempUnit(val),
@@ -132,16 +133,16 @@ class SettingsBottomSheet extends StatelessWidget {
 
               // Item 3: Distance Unit
               _buildSegmentedSettingRow(
-                label: 'Đơn vị đo khoảng cách',
+                label: 'pt.labelDistance'.tr(),
                 value: controller.distanceUnit,
                 options: ['m', 'ft'],
                 onChanged: (val) => controller.updateDistanceUnit(val),
               ),
               const SizedBox(height: 24),
 
-              const Text(
-                'Thước kéo tra môi chất Lạnh',
-                style: TextStyle(
+              Text(
+                'pt.titleRuler'.tr(),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -151,7 +152,7 @@ class SettingsBottomSheet extends StatelessWidget {
 
               // Item 4: GWP Standard
               _buildSegmentedSettingRow(
-                label: 'GWP',
+                label: 'pt.labelGwp'.tr(),
                 value: controller.gwpStandard,
                 options: ['AR4', 'AR5', 'AR6'],
                 onChanged: (val) => controller.updateGwpStandard(val),
@@ -162,13 +163,13 @@ class SettingsBottomSheet extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(Icons.swap_vert, color: Colors.white70, size: 20),
-                      SizedBox(width: 12),
+                      const Icon(Icons.swap_vert, color: Colors.white70, size: 20),
+                      const SizedBox(width: 12),
                       Text(
-                        'Đảo ngược thanh trượt',
-                        style: TextStyle(color: Colors.white, fontSize: 14),
+                        'pt.reverseSlider'.tr(),
+                        style: const TextStyle(color: Colors.white, fontSize: 14),
                       ),
                     ],
                   ),
@@ -197,8 +198,8 @@ class SettingsBottomSheet extends StatelessWidget {
                           AmbientPressureBottomSheet(controller: controller),
                     );
                   },
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -211,8 +212,8 @@ class SettingsBottomSheet extends StatelessWidget {
                             ),
                             SizedBox(width: 12),
                             Text(
-                              'Áp suất môi trường và máy đo',
-                              style: TextStyle(
+                              'pt.ambientLink'.tr(),
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 14,
                               ),
@@ -331,9 +332,9 @@ class _AmbientPressureBottomSheetState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Áp suất môi trường và máy đo',
-                style: TextStyle(
+              Text(
+                'pt.ambientTitle'.tr(),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -356,9 +357,9 @@ class _AmbientPressureBottomSheetState
           const SizedBox(height: 24),
 
           // Gauge Type
-          const Text(
-            'Loại máy đo',
-            style: TextStyle(
+          Text(
+            'pt.gaugeType'.tr(),
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 14,
               fontWeight: FontWeight.bold,
@@ -376,9 +377,9 @@ class _AmbientPressureBottomSheetState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Sử dụng áp kế',
-                style: TextStyle(
+              Text(
+                'pt.useBarometer'.tr(),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
@@ -409,9 +410,9 @@ class _AmbientPressureBottomSheetState
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Độ cao',
-                  style: TextStyle(color: Colors.white, fontSize: 14),
+                Text(
+                  'pt.elevation'.tr(),
+                  style: const TextStyle(color: Colors.white, fontSize: 14),
                 ),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -493,9 +494,9 @@ class _AmbientPressureBottomSheetState
                       _tempElevation = 100.0;
                     });
                   },
-                  child: const Text(
-                    'CÀI ĐẶT LẠI',
-                    style: TextStyle(
+                  child: Text(
+                    'pt.resetButton'.tr(),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
@@ -521,9 +522,9 @@ class _AmbientPressureBottomSheetState
                     );
                     Navigator.pop(context);
                   },
-                  child: const Text(
-                    'ĐÃ THỰC HIỆN',
-                    style: TextStyle(
+                  child: Text(
+                    'pt.doneButton'.tr(),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
@@ -550,7 +551,10 @@ class _AmbientPressureBottomSheetState
       ),
       padding: const EdgeInsets.all(3),
       child: Row(
-        children: ['Khô', 'Đầy chất lỏng'].map((type) {
+        children: [
+          'pt.gaugeTypeDry'.tr(),
+          'pt.gaugeTypeLiquid'.tr(),
+        ].map((type) {
           final isSelected = type == selectedType;
           return Expanded(
             child: Material(

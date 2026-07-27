@@ -37,6 +37,15 @@
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-3940256099942544~3347511713"/>
+
+        <!-- Default FCM notification channel. Must match the `channelId`
+             the admin cron (apps/admin/functions/src/notifications.ts) sets
+             in `android.notification.channelId` (currently `vip_default`).
+             The FCM SDK creates the channel on the device on first message
+             receipt if it does not already exist. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="vip_default" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/hvac/units/pressure.dart';
 import '../../core/theme/app_colors.dart';
@@ -49,9 +50,9 @@ class _PressureConverterScreenState extends State<PressureConverterScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Chuyển đổi Áp suất',
-          style: TextStyle(
+        title: Text(
+          'pressureConverter.title'.tr(),
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -77,9 +78,9 @@ class _PressureConverterScreenState extends State<PressureConverterScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'GIÁ TRỊ NHẬP',
-                          style: TextStyle(
+                        Text(
+                          'pressureConverter.labelInput'.tr(),
+                          style: const TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
@@ -145,11 +146,11 @@ class _PressureConverterScreenState extends State<PressureConverterScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Text(
-              'KẾT QUẢ QUY ĐỔI',
-              style: TextStyle(
+              'pressureConverter.labelResult'.tr(),
+              style: const TextStyle(
                 color: AppColors.textMuted,
                 fontSize: 11,
                 fontWeight: FontWeight.bold,

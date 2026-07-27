@@ -1,9 +1,23 @@
-import { initializeApp, getApps, cert } from "firebase-admin/app";
+import {
+  initializeApp,
+  getApps,
+  cert,
+  type AppOptions,
+} from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 
+function getErrorProperty(error: unknown, key: "code" | "message") {
+  if (typeof error !== "object" || error === null || !(key in error)) {
+    return undefined;
+  }
+  const record = error as Record<string, unknown>;
+  const value = record[key];
+  return typeof value === "string" ? value : undefined;
+}
+
 const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
-let appOptions: any = {};
+let appOptions: AppOptions = {};
 
 if (serviceAccountKey) {
   try {
@@ -34,8 +48,36 @@ if (getApps().length === 0) {
 }
 
 const adminAuth = getAuth();
+export { adminAuth };
 export const adminDb = getFirestore();
 export { initializeApp, getApps, cert };
+
+/**
+ * One-off admin claim helper (operator runbook).
+ *
+ * The admin app currently authorizes staff via the `admins/{uid}` collection
+ * (see `requireAdmin` below). For environments where the JWT-claim pattern is
+ * preferred (faster rule checks, no per-request Firestore read), an operator
+ * can grant a staff member the `admin` custom claim with a single command:
+ *
+ *   node -e "
+ *     const a = require('firebase-admin');
+ *     a.initializeApp();
+ *     a.auth().setCustomUserClaims('<uid>', { admin: true })
+ *       .then(() => { console.log('done'); process.exit(0); });
+ *   "
+ *
+ * The `isAdmin()` rule helper accepts BOTH the custom claim AND the
+ * `admins/{uid}` document — so a partial migration (some staff on claim,
+ * others on the collection) is safe. The `setAdminClaim` helper in
+ * `lib/custom-claims.ts` does the same from application code if you wire
+ * an admin-management UI.
+ *
+ * Token refresh:
+ *   After granting the claim, the staff member must sign out and back in
+ *   (or call `firebase.auth().currentUser.getIdToken(true)`) before the
+ *   new claim is visible to Firestore rules.
+ */
 
 /**
  * Verifies the Request authorization header and validates that the user is an active Admin.
@@ -60,8 +102,10 @@ export async function requireAdmin(req: Request): Promise<string> {
   }
 
   if (!idToken) {
-    const error = new Error("Authentication token required.");
-    (error as any).status = 401;
+    const error = Object.assign(
+      new Error("Authentication token required."),
+      { status: 401 },
+    );
     throw error;
   }
 
@@ -70,13 +114,15 @@ export async function requireAdmin(req: Request): Promise<string> {
   try {
     const decodedToken = await adminAuth.verifyIdToken(idToken);
     userUid = decodedToken.uid;
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Firebase ID Token verification failed:", {
-      code: err?.code,
-      message: err?.message,
+      code: getErrorProperty(err, "code"),
+      message: getErrorProperty(err, "message"),
     });
-    const error = new Error("Invalid or expired session token.");
-    (error as any).status = 401;
+    const error = Object.assign(
+      new Error("Invalid or expired session token."),
+      { status: 401 },
+    );
     throw error;
   }
 
@@ -133,8 +179,10 @@ export async function requireAdmin(req: Request): Promise<string> {
   }
 
   if (!isAdminActive) {
-    const error = new Error("Forbidden. Admin access required.");
-    (error as any).status = 403;
+    const error = Object.assign(
+      new Error("Forbidden. Admin access required."),
+      { status: 403 },
+    );
     throw error;
   }
 

@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -89,9 +90,9 @@ class _DuctPressureLossScreenState
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Tổn Thất Áp Suất Ống Gió',
-          style: TextStyle(
+        title: Text(
+          'ductPressureLoss.title'.tr(),
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -133,7 +134,7 @@ class _DuctPressureLossScreenState
           children: [
             Expanded(
               child: _buildToggleButton(
-                label: 'Metric',
+                label: 'calc.metric'.tr(),
                 isSelected: isMetric,
                 onTap: () => notifier.onUnitSystemChanged(UnitSystem.metric),
               ),
@@ -141,7 +142,7 @@ class _DuctPressureLossScreenState
             const SizedBox(width: 8),
             Expanded(
               child: _buildToggleButton(
-                label: 'Imperial',
+                label: 'calc.imperial'.tr(),
                 isSelected: !isMetric,
                 onTap: () => notifier.onUnitSystemChanged(UnitSystem.imperial),
               ),
@@ -154,7 +155,7 @@ class _DuctPressureLossScreenState
           children: [
             Expanded(
               child: _buildToggleButton(
-                label: 'Ống Tròn',
+                label: 'ductPressureLoss.ductRound'.tr(),
                 isSelected: isRound,
                 onTap: () => notifier.onShapeChanged(DuctShapeForLoss.round),
               ),
@@ -162,7 +163,7 @@ class _DuctPressureLossScreenState
             const SizedBox(width: 8),
             Expanded(
               child: _buildToggleButton(
-                label: 'Ống Chữ Nhật',
+                label: 'ductPressureLoss.ductRect'.tr(),
                 isSelected: !isRound,
                 onTap: () =>
                     notifier.onShapeChanged(DuctShapeForLoss.rectangular),
@@ -220,7 +221,7 @@ class _DuctPressureLossScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('THÔNG SỐ ĐƯỜNG ỐNG'),
+          _sectionTitle('ductPressureLoss.sectionDuct'.tr()),
           const SizedBox(height: 16),
 
           // Flow rate
@@ -238,7 +239,7 @@ class _DuctPressureLossScreenState
           // Duct size
           if (input.shape == DuctShapeForLoss.round) ...[
             _buildInputField(
-              label: 'Đường kính ống',
+              label: 'ductPressureLoss.fieldDiameter'.tr(),
               suffix: isMetric ? 'mm' : 'inch',
               controller: _diameterController,
               onChanged: (v) {
@@ -253,7 +254,7 @@ class _DuctPressureLossScreenState
               children: [
                 Expanded(
                   child: _buildInputField(
-                    label: 'Chiều rộng',
+                    label: 'ductPressureLoss.fieldWidth'.tr(),
                     suffix: isMetric ? 'mm' : 'inch',
                     controller: _widthController,
                     onChanged: (v) {
@@ -267,7 +268,7 @@ class _DuctPressureLossScreenState
                 const SizedBox(width: 12),
                 Expanded(
                   child: _buildInputField(
-                    label: 'Chiều cao',
+                    label: 'ductPressureLoss.fieldHeight'.tr(),
                     suffix: isMetric ? 'mm' : 'inch',
                     controller: _heightController,
                     onChanged: (v) {
@@ -285,7 +286,7 @@ class _DuctPressureLossScreenState
 
           // Length
           _buildInputField(
-            label: 'Chiều dài ống',
+            label: 'ductPressureLoss.fieldLength'.tr(),
             suffix: isMetric ? 'm' : 'ft',
             controller: _lengthController,
             onChanged: (v) {
@@ -309,9 +310,9 @@ class _DuctPressureLossScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Vật liệu ống',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+        Text(
+          'ductPressureLoss.labelMaterial'.tr(),
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<DuctMaterial>(
@@ -406,7 +407,7 @@ class _DuctPressureLossScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _sectionTitle('PHỤ KIỆN (FITTINGS)'),
+              _sectionTitle('ductPressureLoss.sectionFittings'.tr()),
               IconButton(
                 icon: const Icon(
                   Icons.add_circle,
@@ -418,11 +419,11 @@ class _DuctPressureLossScreenState
             ],
           ),
           if (state.input.fittings.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
-                'Chưa thêm phụ kiện nào. Nhấn + để thêm.',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                'ductPressureLoss.emptyFittings'.tr(),
+                style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
               ),
             )
           else
@@ -457,7 +458,12 @@ class _DuctPressureLossScreenState
                             ),
                           ),
                           Text(
-                            'K = ${def.defaultK.toStringAsFixed(2)} × ${fitting.quantity}',
+                            'ductPressureLoss.fittingK'.tr(
+                              namedArgs: {
+                                'k': def.defaultK.toStringAsFixed(2),
+                                'qty': '${fitting.quantity}',
+                              },
+                            ),
                             style: const TextStyle(
                               color: AppColors.textMuted,
                               fontSize: 11,
@@ -561,7 +567,7 @@ class _DuctPressureLossScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle('KẾT QUẢ TÍNH TOÁN'),
+        _sectionTitle('ductPressureLoss.sectionResults'.tr()),
         const SizedBox(height: 12),
 
         // Main result card
@@ -578,9 +584,9 @@ class _DuctPressureLossScreenState
           ),
           child: Column(
             children: [
-              const Text(
-                'TỔN THẤT ÁP SUẤT TỔNG CỘNG',
-                style: TextStyle(
+              Text(
+                'ductPressureLoss.resultTotal'.tr(),
+                style: const TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
@@ -610,7 +616,7 @@ class _DuctPressureLossScreenState
 
         // Velocity card
         _buildResultCard(
-          title: 'VẬN TỐC',
+          title: 'ductPressureLoss.resultVelocity'.tr(),
           value: '${result.velocityFpm.toStringAsFixed(0)} FPM',
           subtitle: '${result.velocityMs.toStringAsFixed(2)} m/s',
           icon: Icons.speed,
@@ -623,7 +629,7 @@ class _DuctPressureLossScreenState
 
         // Friction loss card
         _buildResultCard(
-          title: 'TỔN THẤT MA SÁT',
+          title: 'ductPressureLoss.resultFriction'.tr(),
           value:
               '${result.frictionLossInWgPer100ft.toStringAsFixed(4)} in.wg/100ft',
           subtitle: '${result.frictionLossPaPerM.toStringAsFixed(3)} Pa/m',
@@ -635,7 +641,7 @@ class _DuctPressureLossScreenState
 
         // Fitting loss card
         _buildResultCard(
-          title: 'TỔN THẤT PHỤ KIỆN',
+          title: 'ductPressureLoss.resultFitting'.tr(),
           value: '${result.fittingLossInWg.toStringAsFixed(4)} in.wg',
           subtitle: '${result.fittingLossPa.toStringAsFixed(2)} Pa',
           icon: Icons.account_tree,
@@ -654,9 +660,9 @@ class _DuctPressureLossScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'CHI TIẾT',
-                style: TextStyle(
+              Text(
+                'ductPressureLoss.details'.tr(),
+                style: const TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
@@ -665,20 +671,20 @@ class _DuctPressureLossScreenState
               ),
               const SizedBox(height: 12),
               _buildDetailRow(
-                'Reynolds Number',
+                'ductPressureLoss.reynolds'.tr(),
                 _formatNumber(result.reynoldsNumber),
               ),
               _buildDetailRow(
-                'Friction Factor (f)',
+                'ductPressureLoss.frictionFactor'.tr(),
                 result.darcyFrictionFactor.toStringAsFixed(5),
               ),
               _buildDetailRow(
-                'Roughness Ratio (ε/D)',
+                'ductPressureLoss.roughnessRatio'.tr(),
                 result.roughnessRatio.toStringAsExponential(2),
               ),
               if (result.aspectRatio != 1.0)
                 _buildDetailRow(
-                  'Aspect Ratio (W/H)',
+                  'ductPressureLoss.aspectRatio'.tr(),
                   result.aspectRatio.toStringAsFixed(2),
                 ),
             ],
@@ -811,7 +817,7 @@ class _DuctPressureLossScreenState
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              state.errorMessage ?? 'Đã xảy ra lỗi',
+              state.errorMessage ?? 'ductPressureLoss.genericError'.tr(),
               style: const TextStyle(color: Colors.red, fontSize: 14),
             ),
           ),
@@ -877,9 +883,9 @@ class _FittingPickerSheetState extends State<_FittingPickerSheet> {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Thêm Phụ Kiện',
-            style: TextStyle(
+          Text(
+            'ductPressureLoss.addFittingTitle'.tr(),
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -889,7 +895,7 @@ class _FittingPickerSheetState extends State<_FittingPickerSheet> {
           TextField(
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
-              hintText: 'Tìm kiếm...',
+              hintText: 'ductPressureLoss.hintSearch'.tr(),
               hintStyle: const TextStyle(color: AppColors.textMuted),
               prefixIcon: const Icon(Icons.search, color: AppColors.textMuted),
               filled: true,
@@ -923,7 +929,12 @@ class _FittingPickerSheetState extends State<_FittingPickerSheet> {
                     style: const TextStyle(color: Colors.white, fontSize: 14),
                   ),
                   subtitle: Text(
-                    'K = ${fitting.defaultK.toStringAsFixed(2)}',
+                    'ductPressureLoss.fittingK'.tr(
+                      namedArgs: {
+                        'k': fitting.defaultK.toStringAsFixed(2),
+                        'qty': '1',
+                      },
+                    ),
                     style: const TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 12,

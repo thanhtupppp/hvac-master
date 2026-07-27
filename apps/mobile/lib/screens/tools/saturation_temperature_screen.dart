@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/hvac/thermo/thermo.dart';
 import '../../core/hvac/units/pressure.dart';
@@ -87,9 +88,9 @@ class _SaturationTemperatureScreenState
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Nhiệt độ Bão hòa',
-          style: TextStyle(
+        title: Text(
+          'saturation.title'.tr(),
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -167,9 +168,9 @@ class _SaturationTemperatureScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'ÁP SUẤT',
-                  style: TextStyle(
+                Text(
+                  'saturation.pressure'.tr(),
+                  style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
@@ -221,7 +222,7 @@ class _SaturationTemperatureScreenState
               ),
               const SizedBox(height: 4),
               Text(
-                _isGauge ? 'Gauge' : 'Absolute',
+                _isGauge ? 'saturation.gauge'.tr() : 'saturation.absolute'.tr(),
                 style: const TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 10,
@@ -237,15 +238,15 @@ class _SaturationTemperatureScreenState
   Widget _buildGaugeToggle() {
     return Row(
       children: [
-        const Text(
-          'Kiểu đo:',
-          style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+        Text(
+          'saturation.modeLabel'.tr(),
+          style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
         ),
         const SizedBox(width: 12),
         SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: true, label: Text('Gauge')),
-            ButtonSegment(value: false, label: Text('Absolute')),
+          segments: [
+            ButtonSegment(value: true, label: Text('saturation.gauge'.tr())),
+            ButtonSegment(value: false, label: Text('saturation.absolute'.tr())),
           ],
           selected: {_isGauge},
           onSelectionChanged: (s) => setState(() {
@@ -271,9 +272,9 @@ class _SaturationTemperatureScreenState
       ),
       child: Column(
         children: [
-          const Text(
-            'NHIỆT ĐỘ BÃO HÒA',
-            style: TextStyle(
+          Text(
+            'saturation.resultTitle'.tr(),
+            style: const TextStyle(
               color: AppColors.textMuted,
               fontSize: 11,
               fontWeight: FontWeight.bold,
@@ -305,14 +306,14 @@ class _SaturationTemperatureScreenState
                 color: Colors.orange.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.warning, color: Colors.orange, size: 16),
-                  SizedBox(width: 8),
+                  const Icon(Icons.warning, color: Colors.orange, size: 16),
+                  const SizedBox(width: 8),
                   Text(
-                    'Giá trị nằm ngoài phạm vi Antoine / CoolProp',
-                    style: TextStyle(color: Colors.orange, fontSize: 12),
+                    'saturation.outOfRange'.tr(),
+                    style: const TextStyle(color: Colors.orange, fontSize: 12),
                   ),
                 ],
               ),
@@ -338,9 +339,9 @@ class _SaturationTemperatureScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'THÔNG TIN MÔI CHẤT',
-            style: TextStyle(
+          Text(
+            'saturation.infoTitle'.tr(),
+            style: const TextStyle(
               color: AppColors.textMuted,
               fontSize: 11,
               fontWeight: FontWeight.bold,
@@ -348,15 +349,15 @@ class _SaturationTemperatureScreenState
             ),
           ),
           const SizedBox(height: 12),
-          _infoRow('Loại', ref.typeClass),
-          _infoRow('GWP', ref.gwp.toString()),
-          _infoRow('ODP', ref.odp.toString()),
+          _infoRow('saturation.infoType'.tr(), ref.typeClass),
+          _infoRow('saturation.infoGwp'.tr(), ref.gwp.toString()),
+          _infoRow('saturation.infoOdp'.tr(), ref.odp.toString()),
           _infoRow(
-            'Nhiệt độ sôi (1 atm)',
+            'saturation.infoBoiling'.tr(),
             '${ref.boilingPoint.toStringAsFixed(1)} °C',
           ),
           _infoRow(
-            'Nhiệt độ tới hạn',
+            'saturation.infoCritical'.tr(),
             '${ref.criticalTemp.toStringAsFixed(1)} °C',
           ),
         ],

@@ -9,6 +9,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'firebase_options.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'services/revenuecat_service.dart';
+import 'services/fcm_service.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'core/theme/app_theme.dart';
@@ -25,9 +26,8 @@ void main() async {
     unawaited(MobileAds.instance.initialize());
   }
 
-  // Initialize RevenueCat after Firebase — must wait for Auth to be ready.
-  // Schedule after first frame to ensure widget tree is ready.
-  _initRevenueCat();
+  // RevenueCat must know the Firebase identity before any purchase starts.
+  await _initRevenueCat();
 
   runApp(
     EasyLocalization(
@@ -40,13 +40,43 @@ void main() async {
   );
 }
 
-void _initRevenueCat() async {
-  // Initialize the SDK once at startup
+Future<void> _initRevenueCat() async {
+  // Wait for Firebase to restore the persisted anonymous or signed-in user
+  // before assigning RevenueCat's appUserID.
+  await FirebaseAuth.instance.authStateChanges().first;
   await RevenueCatService.instance.initialize();
 
-  // Sync Firebase user to RevenueCat on every auth state change
+  // FCM init is independent of the IAP flag: it is free and idempotent.
+  // The token survives logout/login because FCM is tied to the device, not
+  // the Firebase user. We initialize once and reuse the token across auth
+  // changes via add/remove hooks.
+  await FcmService.instance.init();
+
+  // A later sign-in aliases the anonymous RevenueCat customer to the Firebase
+  // UID, preserving purchases made before authentication. FCM token
+  // registration runs AFTER the RevenueCat hook so the user is properly
+  // identified before we write to users/{uid}/fcmTokens/{token}.
+  //
+  // We also need the *previous* uid at sign-out so we can prune the token
+  // from that user's subcollection. `authStateChanges` does not surface the
+  // previous value, so we maintain it in a local variable below.
+  String? previousUid;
   FirebaseAuth.instance.authStateChanges().listen((user) {
+    final currentUid = user?.uid;
+    final previous = previousUid;
+    previousUid = currentUid;
+
     RevenueCatService.instance.onAuthStateChanged(user);
+
+    if (user != null) {
+      FcmService.instance.addTokenToUser(user.uid);
+    } else if (previous != null) {
+      // Sign-out path: the current user is null but the prior user is
+      // known. Remove this device's token from their subcollection so the
+      // next account signed in on the same device doesn't receive the
+      // previous owner's VIP-expiry pushes.
+      FcmService.instance.removeTokenFromUser(previous);
+    }
   });
 }
 

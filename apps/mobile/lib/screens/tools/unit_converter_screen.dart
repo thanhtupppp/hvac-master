@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/hvac/units/units.dart' hide TemperatureDeltaUnit;
 import '../../core/theme/app_colors.dart';
@@ -62,9 +63,9 @@ class _UnitConverterScreenState extends State<UnitConverterScreen>
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Bộ đổi đơn vị HVAC',
-          style: TextStyle(
+        title: Text(
+          'unitConverter.title'.tr(),
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -97,10 +98,10 @@ class _UnitConverterScreenState extends State<UnitConverterScreen>
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                 ),
-                tabs: const [
-                  Tab(text: 'Công suất'),
-                  Tab(text: 'Áp suất'),
-                  Tab(text: 'Nhiệt độ'),
+                tabs: [
+                  Tab(text: 'unitConverter.tabPower'.tr()),
+                  Tab(text: 'unitConverter.tabPressure'.tr()),
+                  Tab(text: 'unitConverter.tabTemp'.tr()),
                 ],
               ),
             ),
@@ -123,9 +124,9 @@ class _UnitConverterScreenState extends State<UnitConverterScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'GIÁ TRỊ NHẬP',
-                          style: TextStyle(
+                        Text(
+                          'unitConverter.labelInput'.tr(),
+                          style: const TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
@@ -448,11 +449,11 @@ class _UnitConverterScreenState extends State<UnitConverterScreen>
   String _tempLabel(TemperatureUnit u) {
     switch (u) {
       case TemperatureUnit.celsius:
-        return 'Độ Celsius';
+        return 'unitConverter.celsius'.tr();
       case TemperatureUnit.fahrenheit:
-        return 'Độ Fahrenheit';
+        return 'unitConverter.fahrenheit'.tr();
       case TemperatureUnit.kelvin:
-        return 'Độ Kelvin';
+        return 'unitConverter.kelvin'.tr();
     }
   }
 

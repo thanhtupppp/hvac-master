@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { adminDb } from "@/lib/firebase-admin";
+import { adminAuth, adminDb } from "@/lib/firebase-admin";
+import { setPremiumClaim } from "@/lib/custom-claims";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 
 /**
@@ -44,6 +45,7 @@ export async function GET(req: Request) {
     const batch = adminDb.batch();
     const nowMillis = Date.now();
     let revokedCount = 0;
+    const revokedUids: string[] = [];
 
     for (const doc of expiredSnap.docs) {
       const data = doc.data();
@@ -64,6 +66,7 @@ export async function GET(req: Request) {
         // Note: keep activeSubscriptionId for audit
       });
 
+      revokedUids.push(doc.id);
       revokedCount++;
     }
 
@@ -71,18 +74,52 @@ export async function GET(req: Request) {
       await batch.commit();
     }
 
+    // Mirror each revoke into the user's custom claim so the Firestore rule
+    // fast-path (request.auth.token.isPremium) blocks premium article reads
+    // immediately. Failures are logged but do not block audit. The user's
+    // existing token still embeds the old claim until expiry or a forced
+    // getIdToken(true) on the client; the rule's fallback path (which reads
+    // the user doc, now isPremium: false) closes the gap.
+    let claimCleared = 0;
+    let claimFailed = 0;
+    for (const uid of revokedUids) {
+      try {
+        const userRecord = await adminAuth.getUser(uid);
+        const existing = userRecord.customClaims ?? {};
+        if ((existing as Record<string, unknown>).isPremium === true) {
+          await setPremiumClaim(uid, false);
+          claimCleared += 1;
+        }
+      } catch (err) {
+        const code = (err as { code?: string })?.code;
+        if (code !== "auth/user-not-found") {
+          claimFailed += 1;
+          console.error(
+            `[VIP Expiry Cron] claim clear failed for uid=${uid}:`,
+            err,
+          );
+        }
+      }
+    }
+
     // Log cron run for audit trail
     await adminDb.collection("cron_runs").add({
       job: "vip_expiry",
       revokedCount,
+      claimCleared,
+      claimFailed,
       runAt: FieldValue.serverTimestamp(),
       success: true,
     });
 
-    console.log(`[VIP Expiry Cron] Revoked ${revokedCount} expired VIPs.`);
+    console.log(
+      `[VIP Expiry Cron] Revoked ${revokedCount} expired VIPs (claim cleared=${claimCleared}, failed=${claimFailed}).`,
+    );
     return NextResponse.json({
       ok: true,
       revokedCount,
+      claimCleared,
+      claimFailed,
       runAt: new Date().toISOString(),
     });
   } catch (err) {

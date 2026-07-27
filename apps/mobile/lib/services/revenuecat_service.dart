@@ -3,6 +3,12 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+/// RevenueCat integration is opt-in so local/dev builds do not call the SDK.
+const bool kUseRevenueCat = bool.fromEnvironment(
+  'USE_REVENUECAT',
+  defaultValue: false,
+);
+
 /// RevenueCat service — singleton wrapper around purchases_flutter v10.
 /// Call RevenueCatService.initialize() once in main() after Firebase init.
 class RevenueCatService {
@@ -53,7 +59,7 @@ class RevenueCatService {
 
   /// Initialize the RevenueCat SDK. Call once at app startup, after Firebase.
   Future<void> initialize() async {
-    if (_initialized) return;
+    if (!kUseRevenueCat || _initialized) return;
 
     final apiKey = _apiKey;
 
@@ -79,23 +85,35 @@ class RevenueCatService {
   }
 
   /// Sync the current Firebase user to RevenueCat.
-  /// RevenueCat stores the appUserID (Firebase UID) and sends it in webhooks,
-  /// so the backend can map purchases to Firestore user docs.
+  ///
+  /// RevenueCat uses the Firebase UID as its appUserID. The Play purchase
+  /// created for that session therefore carries the UID as
+  /// obfuscatedExternalAccountId, allowing RTDN processing to update the
+  /// matching Firestore user document. Logging in a real UID after an
+  /// anonymous session also lets RevenueCat merge purchases from both IDs.
   Future<void> _syncUser() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
+    if (!kUseRevenueCat || !_initialized) return;
 
+    final user = FirebaseAuth.instance.currentUser;
     try {
-      // logIn accepts the Firebase UID as the RevenueCat appUserID
-      await Purchases.logIn(user.uid);
+      if (user != null) {
+        await Purchases.logIn(user.uid);
+      } else {
+        await Purchases.logOut();
+      }
+    } on PlatformException catch (e) {
+      debugPrint(
+        '[RevenueCat] user identity sync PlatformException: '
+        'code=${e.code} message=${e.message}',
+      );
     } catch (e) {
-      debugPrint('[RevenueCat] login failed: $e');
+      debugPrint('[RevenueCat] user identity sync failed: $e');
     }
   }
 
   /// Call this on Firebase Auth state changes (login/logout).
   Future<void> onAuthStateChanged(User? user) async {
-    if (!_initialized) return;
+    if (!kUseRevenueCat || !_initialized) return;
     try {
       if (user != null) {
         await Purchases.logIn(user.uid);
@@ -116,7 +134,7 @@ class RevenueCatService {
 
   /// Fetch packages configured in the RevenueCat dashboard.
   Future<Offerings?> getOfferings() async {
-    if (!_initialized) {
+    if (!kUseRevenueCat || !_initialized) {
       debugPrint('[RevenueCat] getOfferings skipped: SDK not initialized.');
       return null;
     }
@@ -157,10 +175,14 @@ class RevenueCatService {
   /// Throws [UserCancelledException] if user dismisses the paywall.
   /// Throws other exceptions on purchase failure.
   Future<bool> purchase(Package package) async {
-    if (!_initialized) {
+    if (!kUseRevenueCat || !_initialized) {
       debugPrint('[RevenueCat] purchase skipped: SDK not initialized.');
       return false;
     }
+
+    // Auth can change while the paywall is open; sync immediately before
+    // purchase so the Play transaction is tagged with the latest Firebase UID.
+    await _syncUser();
     final result = await Purchases.purchase(PurchaseParams.package(package));
     final customerInfo = result.customerInfo;
     return customerInfo.entitlements.all[entitlementId]?.isActive == true;
@@ -168,10 +190,11 @@ class RevenueCatService {
 
   /// Restore purchases. Returns true if any active entitlement was restored.
   Future<bool> restore() async {
-    if (!_initialized) {
+    if (!kUseRevenueCat || !_initialized) {
       debugPrint('[RevenueCat] restore skipped: SDK not initialized.');
       return false;
     }
+    await _syncUser();
     final customerInfo = await Purchases.restorePurchases();
     return customerInfo.entitlements.all[entitlementId]?.isActive == true;
   }
@@ -180,7 +203,7 @@ class RevenueCatService {
 
   /// True if the VIP entitlement is currently active.
   Future<bool> isVipActive() async {
-    if (!_initialized) return false;
+    if (!kUseRevenueCat || !_initialized) return false;
     try {
       final info = await Purchases.getCustomerInfo();
       return info.entitlements.all[entitlementId]?.isActive == true;
@@ -192,6 +215,7 @@ class RevenueCatService {
 
   /// True if the user is currently in a free trial period.
   Future<bool> isInTrial() async {
+    if (!kUseRevenueCat || !_initialized) return false;
     try {
       final info = await Purchases.getCustomerInfo();
       return info.entitlements.all[entitlementId]?.isActive == true &&
@@ -203,6 +227,7 @@ class RevenueCatService {
 
   /// Expiry date of the current entitlement, or null.
   Future<DateTime?> getExpiryDate() async {
+    if (!kUseRevenueCat || !_initialized) return null;
     try {
       final info = await Purchases.getCustomerInfo();
       final dateStr = info.entitlements.all[entitlementId]?.expirationDate;
@@ -214,6 +239,7 @@ class RevenueCatService {
 
   /// The product ID (SKU) of the active entitlement, or null.
   Future<String?> getActiveProductId() async {
+    if (!kUseRevenueCat || !_initialized) return null;
     try {
       final info = await Purchases.getCustomerInfo();
       return info.entitlements.all[entitlementId]?.productIdentifier;

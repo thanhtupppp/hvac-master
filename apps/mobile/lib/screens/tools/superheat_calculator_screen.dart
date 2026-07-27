@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/hvac/standards/diagnostic_thresholds.dart';
 import '../../core/hvac/thermo/thermo.dart';
@@ -101,9 +102,9 @@ class _SuperheatCalculatorScreenState extends State<SuperheatCalculatorScreen>
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Độ Quá Nhiệt / Quá Lạnh',
-          style: TextStyle(
+        title: Text(
+          'superheat.title'.tr(),
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -258,9 +259,9 @@ class _SuperheatCalculatorScreenState extends State<SuperheatCalculatorScreen>
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                 ),
-                tabs: const [
-                  Tab(text: 'Độ Quá Nhiệt (SH)'),
-                  Tab(text: 'Độ Quá Lạnh (SC)'),
+                tabs: [
+                  Tab(text: 'superheat.tabSh'.tr()),
+                  Tab(text: 'superheat.tabSc'.tr()),
                 ],
               ),
             ),
@@ -274,12 +275,12 @@ class _SuperheatCalculatorScreenState extends State<SuperheatCalculatorScreen>
               children: [
                 // Superheat Panel
                 _buildCalculatorTab(
-                  pressureLabel: 'Áp suất đầu hút (Suction Pressure)',
-                  tempLabel: 'Nhiệt độ đường hút (Suction Line Temp)',
+                  pressureLabel: 'superheat.labelSuctionPressure'.tr(),
+                  tempLabel: 'superheat.labelSuctionTemp'.tr(),
                   pressureController: _suctionPressureController,
                   tempController: _suctionTempController,
-                  satTempLabel: 'Nhiệt độ bão hòa (Sat Temp):',
-                  resultLabel: 'Độ quá nhiệt (Superheat):',
+                  satTempLabel: 'superheat.satTemp'.tr(),
+                  resultLabel: 'superheat.resultSh'.tr(),
                   accentColor: accentColor,
                   onPressureChanged: (val) {
                     final double? d = double.tryParse(val);
@@ -299,12 +300,12 @@ class _SuperheatCalculatorScreenState extends State<SuperheatCalculatorScreen>
 
                 // Subcooling Panel
                 _buildCalculatorTab(
-                  pressureLabel: 'Áp suất đường lỏng (Liquid Pressure)',
-                  tempLabel: 'Nhiệt độ đường lỏng (Liquid Line Temp)',
+                  pressureLabel: 'superheat.labelLiquidPressure'.tr(),
+                  tempLabel: 'superheat.labelLiquidTemp'.tr(),
                   pressureController: _liquidPressureController,
                   tempController: _liquidTempController,
-                  satTempLabel: 'Nhiệt độ bão hòa (Sat Temp):',
-                  resultLabel: 'Độ quá lạnh (Subcooling):',
+                  satTempLabel: 'superheat.satTemp'.tr(),
+                  resultLabel: 'superheat.resultSc'.tr(),
                   accentColor: accentColor,
                   onPressureChanged: (val) {
                     final double? d = double.tryParse(val);
@@ -345,33 +346,30 @@ class _SuperheatCalculatorScreenState extends State<SuperheatCalculatorScreen>
     Color diagnosisColor = Colors.grey;
 
     if (_resultVal.isNaN || _satTemp.isNaN) {
-      diagnosisText = 'Ngoài giới hạn tính toán (Trạng thái siêu tới hạn)';
+      diagnosisText = 'superheat.diagnosisOutOfRange'.tr();
       diagnosisColor = Colors.redAccent;
     } else if (_tabController.index == 0) {
       // Superheat diagnosis (in Kelvin)
       if (_resultVal < DiagnosticThresholds.superheatLowK) {
-        diagnosisText =
-            'Quá nhiệt thấp - Nguy cơ ngập dịch nén (Liquid Floodback)';
+        diagnosisText = 'superheat.diagnosisShLow'.tr();
         diagnosisColor = Colors.redAccent;
       } else if (_resultVal > DiagnosticThresholds.superheatHighK) {
-        diagnosisText =
-            'Quá nhiệt cao - Thiếu ga hoặc nghẹt cáp/expansion valve';
+        diagnosisText = 'superheat.diagnosisShHigh'.tr();
         diagnosisColor = Colors.orange;
       } else {
-        diagnosisText = 'Độ quá nhiệt lý tưởng - Hệ thống hoạt động tốt';
+        diagnosisText = 'superheat.diagnosisShNormal'.tr();
         diagnosisColor = Colors.green;
       }
     } else {
       // Subcooling diagnosis (in Kelvin)
       if (_resultVal < DiagnosticThresholds.subcoolingLowK) {
-        diagnosisText = 'Quá lạnh thấp - Thiếu ga hoặc ngưng tụ kém';
+        diagnosisText = 'superheat.diagnosisScLow'.tr();
         diagnosisColor = Colors.redAccent;
       } else if (_resultVal > DiagnosticThresholds.subcoolingHighK) {
-        diagnosisText =
-            'Quá lạnh cao - Dư ga hoặc tắc nghẽn phin lọc/đường lỏng';
+        diagnosisText = 'superheat.diagnosisScHigh'.tr();
         diagnosisColor = Colors.orange;
       } else {
-        diagnosisText = 'Độ quá lạnh lý tưởng - Hệ thống hoạt động tốt';
+        diagnosisText = 'superheat.diagnosisScNormal'.tr();
         diagnosisColor = Colors.green;
       }
     }

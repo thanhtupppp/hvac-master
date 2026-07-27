@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../core/hvac/thermo/thermo.dart';
 import '../../../models/refrigerant_model.dart';
@@ -56,7 +57,7 @@ class PTCalculatorController extends ChangeNotifier {
     return PTCalculatorPanelData(
       refrigerantName: _refrigerant.name,
       safetyGroup: _refrigerant.safetyGroup,
-      gwpLabel: 'GWP-$_gwpStandard',
+      gwpLabel: 'pt.gwp'.tr(namedArgs: {'standard': _gwpStandard}),
       gwpValue: getGwpValue().toInt().toString(),
       odpValue: _refrigerant.odp.toString(),
       criticalTempText:
@@ -361,17 +362,17 @@ class PTCalculatorController extends ChangeNotifier {
 
   String? validateTempInput(String input) {
     final double? celsius = _parseDisplayTempToCelsius(input);
-    if (celsius == null) return 'Định dạng số không hợp lệ';
+    if (celsius == null) return 'pt.invalidNumber'.tr();
     if (celsius < -70.0 || celsius > 70.0) {
-      return 'Nhiệt độ ngoài phạm vi cho phép (-70°C đến 70°C)';
+      return 'pt.tempOutOfRange'.tr();
     }
     return null;
   }
 
   String? validatePressureInput(String input) {
     final double? d = _parseDisplayPressure(input);
-    if (d == null) return 'Định dạng số không hợp lệ';
-    if (d <= 0) return 'Áp suất phải lớn hơn 0';
+    if (d == null) return 'pt.invalidNumber'.tr();
+    if (d <= 0) return 'pt.pressureMustPositive'.tr();
     return null;
   }
 
@@ -392,7 +393,7 @@ class PTCalculatorController extends ChangeNotifier {
   }
 
   String getPressureDisplayValue(double pressureValue) {
-    if (pressureValue.isNaN) return 'Siêu tới hạn';
+    if (pressureValue.isNaN) return 'pt.criticalPressure'.tr();
     return pressureValue.toStringAsFixed(2);
   }
 }

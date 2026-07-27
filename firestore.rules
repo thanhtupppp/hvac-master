@@ -2,9 +2,40 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Hàm kiểm tra quyền Admin
+    // Kiểm tra entitlement VIP tại rules layer. Mỗi lần đánh giá premium read có thể
+    // phát sinh một document access call tới users/{uid}; listeners/query có thể lặp
+    // lại chi phí này. Firestore rules không phải bộ lọc, nên query hỗn hợp public/VIP
+    // phải bảo đảm mọi document kết quả đều thỏa rule; tách premium content sang
+    // subcollection riêng vẫn là hướng tối ưu dài hạn.
+    //
+    // Fast path: khi webhook / admin API set isPremium=true|false lên custom claim,
+    // rule chấp nhận ngay (request.auth.token.isPremium) — tránh 1 read tới users/{uid}.
+    // Fallback: nếu claim chưa được refresh (token còn cache ~1h), vẫn đọc users/{uid}
+    // để xác nhận isPremium + premiumExpiry > now. Fallback cuối cùng cho admin:
+    // admins/{uid} tồn tại (vì admin claim hiếm khi được set tự động — xem AGENTS).
+    function isPremiumUser(uid) {
+      return uid != null
+        && (
+          // Fast path — claim đã được set bởi webhook hoặc admin API.
+          (request.auth != null && request.auth.token.isPremium == true)
+          || (
+            exists(/databases/$(database)/documents/users/$(uid))
+            && get(/databases/$(database)/documents/users/$(uid)).data.isPremium == true
+            && get(/databases/$(database)/documents/users/$(uid)).data.premiumExpiry is timestamp
+            && get(/databases/$(database)/documents/users/$(uid)).data.premiumExpiry > request.time
+            && (!("status" in get(/databases/$(database)/documents/users/$(uid)).data)
+              || get(/databases/$(database)/documents/users/$(uid)).data.status != "disabled")
+          )
+        );
+    }
+
+    // Hàm kiểm tra quyền Admin. Custom claim `admin` (set qua setCustomUserClaims
+    // hoặc CLI một-lần) là fast path; fallback kiểm tra admins/{uid} tồn tại cho
+    // hệ thống hiện tại vốn dùng admins collection thay vì claim.
     function isAdmin() {
-      return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return request.auth != null
+        && (request.auth.token.admin == true
+            || exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
 
     // Collection "admins": Chỉ cấp quyền đọc cho chính người đó hoặc admin khác. Không cho phép GHI từ client.
@@ -18,7 +49,7 @@ service cloud.firestore {
     //
     // Entitlement fields: isPremium, premiumExpiry, activeSubscriptionId, isPremiumOverride
     // Server-managed field: status
-    // Client-allowed fields: displayName, photoURL, updatedAt
+    // Typical client profile fields: displayName, photoURL, updatedAt
     //
     // Attack vectors:
     // - Client ghi isPremium: true, premiumExpiry: <far_future> → VIP miễn phí.
@@ -27,35 +58,29 @@ service cloud.firestore {
       // Ai cũng đọc (cần hiển thị profile), nhưng user chỉ đọc được doc của mình.
       allow read: if request.auth != null;
 
-      // User được tạo doc của chính mình (first-login auto-create).
-      // Chặn: isPremium: true, premiumExpiry, activeSubscriptionId, isPremiumOverride.
-      // Cho phép: isPremium: false (default) và mọi trường hợp không chứa entitlement keys.
-      // Kiểm tra: nếu isPremium được gửi kèm, nó phải là false — nếu là true thì bị chặn bởi
-      // giá trị kiểm tra cuối cùng (isPremium != true).
-      allow create: if request.auth.uid == userId
-        && (
-          // Case A: payload không chứa bất kỳ entitlement key nào → cho phép
-          !request.resource.data.diff({}).affectedKeys()
-            .hasAny(["isPremium", "premiumExpiry", "activeSubscriptionId", "isPremiumOverride"])
-          // Case B: payload có isPremium nhưng giá trị không phải true (tức là false)
-          // Kết hợp với kiểm tra hasAny ở trên đảm bảo các entitlement key khác không có mặt
-          || request.resource.data.isPremium == false
-        );
+      // User được tạo doc của chính mình (first-login auto-create), nhưng không
+      // được khởi tạo entitlement do server quản lý. isPremium chỉ được phép là
+      // false để giữ tương thích với payload first-login hiện tại.
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && !request.resource.data.keys()
+          .hasAny(["premiumExpiry", "activeSubscriptionId", "isPremiumOverride"])
+        && (!request.resource.data.keys().hasAny(["isPremium"])
+          || request.resource.data.isPremium == false);
 
       // User được xoá doc của chính mình (deleteAccount).
       // Chuyển việc xóa thực sự sang /api/profile/delete (Admin SDK)
       // để đảm bảo xóa đầy đủ subcollections + Auth account.
-      allow delete: if request.auth.uid == userId;
+      allow delete: if request.auth != null && request.auth.uid == userId;
 
-      // Update: user chỉ được sửa displayName, photoURL, updatedAt.
-      // Mọi thay đổi entitlement hoặc status chỉ được thực hiện bởi Admin SDK.
-      allow update: if request.auth.uid == userId
-        && (
-          // Client được sửa: displayName, photoURL, updatedAt
-          !request.resource.data.diff(resource.data).affectedKeys()
-            .hasAny(["isPremium", "premiumExpiry", "activeSubscriptionId", "isPremiumOverride", "status"])
-          || isAdmin()
-        );
+      // Update: self-service profile edits remain allowed, but entitlement and
+      // account-status fields cannot be changed through a client SDK. Admin SDK
+      // operations bypass Firestore rules and remain the trusted write path.
+      allow update: if isAdmin()
+        || (request.auth != null
+          && request.auth.uid == userId
+          && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(["isPremium", "premiumExpiry", "activeSubscriptionId", "isPremiumOverride", "status"]));
 
       // Subcollections (bookmarks, etc.)
       match /{document=**} {
@@ -65,20 +90,21 @@ service cloud.firestore {
     }
 
     // Collection "articles": Bài viết công khai và premium.
-    // Premium content: bài viết có field `premium: true` chỉ user có VIP mới đọc được.
-    // Ai cũng có thể đọc bài viết công khai.
+    // isPremium is the canonical field used by both admin and mobile clients.
+    // Admins retain read access so the client-side editor can manage all content.
     match /articles/{articleId} {
-      allow read: if true;
+      allow read: if !("isPremium" in resource.data)
+        || resource.data.isPremium != true
+        || isAdmin()
+        || (request.auth != null && isPremiumUser(request.auth.uid));
       allow create, update, delete: if isAdmin();
     }
 
-    // Subcollection "articles/{id}/premium_content": Chỉ user có VIP mới đọc được.
-    // Admin vẫn đọc/ghi được để quản lý nội dung.
+    // Subcollection "articles/{id}/premium_content": dùng cùng entitlement helper
+    // để expiry/status được đánh giá nhất quán với premium article documents.
     match /articles/{articleId}/premium_content/{docId} {
-      allow read: if request.auth != null
-        && (isAdmin()
-            || (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isPremium == true
-                && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status != "disabled"));
+      allow read: if isAdmin()
+        || (request.auth != null && isPremiumUser(request.auth.uid));
       allow write: if isAdmin();
     }
     

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
@@ -8,6 +9,7 @@ import '../../core/routes/app_routes.dart';
 import '../../models/plan.dart';
 import '../../services/plans_service.dart';
 import '../../services/revenuecat_service.dart';
+import '../../providers/user_provider.dart';
 
 /// Provider that fetches active plans from the admin backend.
 final backendPlansProvider = FutureProvider<List<Plan>?>((ref) async {
@@ -51,7 +53,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
       setState(() {
         _backendPlans = results[0] as List<Plan>;
-        _offerings = results[1] as Offerings;
+        _offerings = results[1] as Offerings?;
         _selectedPackage = RevenueCatService.instance.getDefaultPackage(
           _offerings,
         );
@@ -84,7 +86,14 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     });
 
     try {
-      await RevenueCatService.instance.purchase(_selectedPackage!);
+      final success = await RevenueCatService.instance.purchase(_selectedPackage!);
+      if (!mounted) return;
+      if (success) {
+        // The webhook will set the `isPremium` custom claim on the user.
+        // Force-refresh the ID token so the next Firestore read sees the
+        // fast-path claim instead of taking the user-doc fallback path.
+        await ref.read(userProfileServiceProvider).refreshIdToken();
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -127,6 +136,10 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     setState(() => _isPurchasing = false);
 
     if (restored) {
+      // Same as _purchase: pull the fresh `isPremium` claim into the
+      // current ID token so the next article read uses the fast path.
+      await ref.read(userProfileServiceProvider).refreshIdToken();
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('paywall.successRestore'.tr()),
@@ -144,13 +157,35 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     }
   }
 
-  void _openPrivacy() {
-    Navigator.pushNamed(context, AppRoutes.privacyPolicy);
+  static const _privacyPolicyUrl = String.fromEnvironment(
+    'PRIVACY_POLICY_URL',
+    defaultValue: '',
+  );
+  static const _termsOfServiceUrl = String.fromEnvironment(
+    'TERMS_OF_SERVICE_URL',
+    defaultValue: '',
+  );
+
+  Future<void> _openLegalUrl(String url, String fallbackRoute) async {
+    if (url.isNotEmpty) {
+      final uri = Uri.tryParse(url);
+      if (uri != null && await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+        return;
+      }
+    }
+    if (mounted) Navigator.pushNamed(context, fallbackRoute);
   }
 
-  void _openTerms() {
-    Navigator.pushNamed(context, AppRoutes.terms);
-  }
+  void _openPrivacy() => _openLegalUrl(
+    _privacyPolicyUrl,
+    AppRoutes.privacyPolicy,
+  );
+
+  void _openTerms() => _openLegalUrl(
+    _termsOfServiceUrl,
+    AppRoutes.terms,
+  );
 
   /// Match a RevenueCat package to a backend Plan by productId.
   Plan? _matchPlan(Package pkg) {
@@ -413,7 +448,10 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           }
 
           // Determine badge and theme from matched plan
-          final badge = plan?.badge;
+          final badge = plan?.badge ??
+              (pkg.packageType == PackageType.annual
+                  ? 'paywall.saveBadge'.tr()
+                  : null);
           final theme = plan?.theme ?? PlanTheme.blue;
           final themeColor = _themeColor(theme);
 
@@ -534,27 +572,51 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                   ),
 
                   // Price
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        price,
-                        style: TextStyle(
-                          color: isSelected ? themeColor : Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                      if (intro != null)
+                  const SizedBox(width: 12),
+                  OutlinedButton(
+                    onPressed: _isPurchasing
+                        ? null
+                        : () {
+                            setState(() => _selectedPackage = pkg);
+                            _purchase();
+                          },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: themeColor,
+                      side: BorderSide(color: themeColor.withValues(alpha: 0.6)),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      minimumSize: const Size(0, 36),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
                         Text(
-                          intro.priceString,
-                          style: const TextStyle(
-                            color: Colors.white38,
-                            fontSize: 11,
-                            decoration: TextDecoration.lineThrough,
+                          price,
+                          style: TextStyle(
+                            color: isSelected ? themeColor : Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
                           ),
                         ),
-                    ],
+                        if (intro != null)
+                          Text(
+                            intro.priceString,
+                            style: const TextStyle(
+                              color: Colors.white38,
+                              fontSize: 10,
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                          ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'paywall.subscribe'.tr(),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

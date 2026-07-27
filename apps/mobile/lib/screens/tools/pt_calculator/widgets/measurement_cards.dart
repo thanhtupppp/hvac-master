@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 
@@ -40,7 +41,7 @@ class MeasurementCards extends StatelessWidget {
               unit: pressureVal.isNaN ? '' : pressureUnitLabel,
               onTap: () => _showInputDialog(
                 context,
-                title: 'Nhập áp suất',
+                title: 'pt.enterPressure'.tr(),
                 defaultValue: pressureVal.isNaN
                     ? ''
                     : getPressureDisplayValue(pressureVal),
@@ -61,7 +62,7 @@ class MeasurementCards extends StatelessWidget {
               unit: tempVal.isNaN ? '' : tempUnitLabel,
               onTap: () => _showInputDialog(
                 context,
-                title: 'Nhập nhiệt độ',
+                title: 'pt.enterTemp'.tr(),
                 defaultValue: tempVal.isNaN ? '' : getTempDisplayValue(tempVal),
                 validator: validateTemp,
                 onSubmitted: onTempSubmitted,
@@ -239,14 +240,20 @@ class _InputDialogState extends State<_InputDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Hủy', style: TextStyle(color: Colors.grey)),
+          child: Text(
+            'common.cancel'.tr(),
+            style: const TextStyle(color: Colors.grey),
+          ),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.accentPrimary,
           ),
           onPressed: _handleConfirm,
-          child: const Text('Xác nhận', style: TextStyle(color: Colors.white)),
+          child: Text(
+            'common.confirm'.tr(),
+            style: const TextStyle(color: Colors.white),
+          ),
         ),
       ],
     );

@@ -20,7 +20,8 @@
     "search": "Tìm kiếm",
     "open": "Mở",
     "more": "Thêm",
-    "less": "Bớt"
+    "less": "Bớt",
+    "achUnit": "lần/giờ"
   },
   "nav": {
     "home": "Trang chủ",
@@ -240,7 +241,26 @@
     "tryAndSubscribe": "Dùng thử & Đăng ký  ",
     "subscribeVip": "Đăng ký VIP  ",
     "privacyPolicy": "Chính sách bảo mật",
-    "termsOfService": "Điều khoản sử dụng"
+    "termsOfService": "Điều khoản sử dụng",
+    "feature": {
+      "noAds": "Không quảng cáo",
+      "unlimitedArticles": "Đọc tất cả bài viết",
+      "offline": "Đọc offline",
+      "bookmark": "Bookmark không giới hạn"
+    },
+    "quarterly": "Hàng quý",
+    "saveBadge": "Tiết kiệm 20%",
+    "subscribe": "Đăng ký",
+    "subscribing": "Đang xử lý...",
+    "restoring": "Đang khôi phục...",
+    "restored": "Đã khôi phục giao dịch",
+    "restoreEmpty": "Không tìm thấy giao dịch",
+    "privacy": "Chính sách bảo mật",
+    "terms": "Điều khoản",
+    "errorTitle": "Đã xảy ra lỗi",
+    "errorRetry": "Thử lại",
+    "close": "Đóng",
+    "loadingOfferings": "Đang tải gói..."
   },
   "subscription": {
     "title": "Quản lý VIP",
@@ -543,6 +563,188 @@
     },
     "airflow": {
       "title": "Lưu lượng gió"
+    },
+    "grilleSelection": {
+      "title": "Chọn Cửa Gió Hồi/Xả",
+      "sectionApplication": "ỨNG DỤNG",
+      "appReturnAir": "Hồi gió\n(Return)",
+      "appExhaustAir": "Xả\n(Exhaust)",
+      "appTransferAir": "Chuyển phòng\n(Transfer)",
+      "appSupplyAirWall": "Cấp gió tường\n(Wall Supply)",
+      "sectionInput": "THÔNG SỐ ĐẦU VÀO",
+      "methodByCfm": "Theo CFM",
+      "methodByRoom": "Theo Phòng",
+      "fieldRoomArea": "Diện tích phòng",
+      "fieldCeilingHeight": "Chiều cao trần",
+      "fieldAch": "ACH mục tiêu",
+      "fieldTotalCfmResult": "Tổng lưu lượng (kết quả)",
+      "fieldTotalCfm": "Tổng lưu lượng",
+      "labelGrilleCount": "Số lượng grille",
+      "sectionGrilleType": "LOẠI GRILLE",
+      "typeReturnGrille": "Miệng gió hồi",
+      "typeEggCrate": "Lưới trứng (Egg Crate)",
+      "typeLinearBar": "Thanh khe",
+      "typeSupplyRegister": "Register (tường)",
+      "sectionCriteria": "TIÊU CHÍ THIẾT KẾ",
+      "labelMaxFaceVelocity": "Vận tốc mặt tối đa",
+      "labelMaxNc": "NC rating tối đa",
+      "sectionResult": "KẾT QUẢ",
+      "labelRecommendedSize": "SIZE ĐỀ XUẤT",
+      "statCfmPerGrille": "CFM/grille",
+      "statTotal": "Tổng",
+      "statCount": "Số lượng",
+      "labelComparisonTable": "BẢNG SO SÁNH SIZE",
+      "tableSize": "Size",
+      "tableFaceVelocity": "V_mặt",
+      "tableNeckVelocity": "V_cổ",
+      "tableNc": "NC",
+      "tableDeltaP": "ΔP"
+    },
+    "fanSelection": {
+      "title": "Chọn Quạt & Motor",
+      "unitMetric": "Metric (Pa)",
+      "unitImperial": "Imperial (in.wg)",
+      "sectionOperatingPoint": "ĐIỂM VẬN HÀNH",
+      "fieldFlow": "Lưu lượng",
+      "fieldStaticPressure": "Cột áp tĩnh",
+      "sectionFanConfig": "CẤU HÌNH QUẠT",
+      "labelFanType": "Loại quạt",
+      "labelDrive": "Truyền động",
+      "driveBelt": "Dây đai",
+      "driveDirect": "Trực tiếp",
+      "fanTypeCentrifugalForward": "Centrifugal\nForward Curved",
+      "fanTypeCentrifugalBackward": "Centrifugal\nBackward Inclined",
+      "fanTypeAxial": "Axial\n(Tube)",
+      "fanTypeVaneAxial": "Vane Axial",
+      "sectionAdvanced": "THÔNG SỐ NÂNG CAO",
+      "fieldAltitude": "Độ cao so mực nước biển",
+      "densityEstimate": "Mật độ không khí ước tính: {value} kg/m³",
+      "fieldMotorEfficiency": "Hiệu suất motor",
+      "fieldSafetyFactor": "Hệ số an toàn",
+      "sectionResult": "KẾT QUẢ",
+      "labelRecommendedMotor": "MOTOR KHUYẾN NGHỊ",
+      "labelPowerCascade": "CÔNG SUẤT THEO TẦNG",
+      "labelOperatingDetails": "CHI TIẾT ĐIỂM VẬN HÀNH",
+      "airPower": "AIR POWER",
+      "airPowerDesc": "Công suất khí lý thuyết",
+      "shaftPower": "SHAFT POWER",
+      "shaftPowerDesc": "η_quạt = {value}%",
+      "brakePower": "BRAKE POWER",
+      "brakePowerDesc": "Truyền động (drive loss)",
+      "motorInput": "MOTOR INPUT",
+      "motorInputDesc": "η_motor = {value}%",
+      "pressureLow": "Áp suất thấp (<500 Pa)",
+      "pressureMedium": "Áp suất trung bình (500-1500 Pa)",
+      "pressureHigh": "Áp suất cao (>1500 Pa)",
+      "detailFlow": "Lưu lượng",
+      "detailStaticPressureInput": "Cột áp (đầu vào)",
+      "detailStaticPressureCorrected": "Cột áp (sau hiệu chỉnh)",
+      "detailBrakePower": "Brake Power",
+      "detailMotorInput": "Motor (đầu vào)",
+      "detailFanEfficiency": "Hiệu suất quạt",
+      "detailMotorEfficiency": "Hiệu suất motor"
+    },
+    "vavBoxSizing": {
+      "title": "Sizing Hộp VAV",
+      "sectionMethod": "PHƯƠNG PHÁP TÍNH",
+      "methodByCoolingLoad": "Theo Tải Lạnh",
+      "methodByAirflow": "Theo Lưu Lượng",
+      "fieldDesignAirflow": "Lưu lượng thiết kế",
+      "sectionLoad": "TẢI NHIỆT",
+      "fieldCoolingLoad": "Tải lạnh",
+      "fieldHeatingLoad": "Tải sưởi",
+      "sectionTemperature": "NHIỆT ĐỘ THIẾT KẾ",
+      "fieldSat": "Nhiệt độ cấp (SAT)",
+      "fieldRoomCooling": "Nhiệt độ phòng (mùa lạnh)",
+      "fieldRoomHeating": "Nhiệt độ phòng (mùa sưởi)",
+      "fieldPrimaryAirTemp": "Nhiệt độ gió sơ cấp",
+      "nodeLabelSat": "SAT",
+      "nodeLabelRoom": "Room",
+      "nodeLabelRoomHeat": "Room (H)",
+      "deltaCooling": "ΔT (cooling) = {value}{unit}",
+      "sectionMinAirflow": "LƯU LƯỢNG TỐI THIỂU",
+      "minRatio10": "10%",
+      "minRatio30": "30% (typical)",
+      "minRatio50": "50% (max)",
+      "sectionBoxType": "LOẠI HỘP VAV",
+      "badgeReheat": "REHEAT",
+      "sectionResult": "KẾT QUẢ",
+      "labelRecommendedSize": "SIZE ĐỀ XUẤT",
+      "sizeRangeBadge": "Max: {max} CFM · Min: {min} CFM",
+      "labelOperatingRange": "VÙNG VẬN HÀNH",
+      "labelFlowDetails": "CHI TIẾT LƯU LƯỢNG",
+      "labelReheatCapacity": "CÔNG SUẤT REHEAT",
+      "operatingRangeTitle": "Operating Range",
+      "turndownLabel": "Turndown: {value}%",
+      "legendCooling": "Cooling",
+      "legendHeating": "Heating",
+      "legendMinCfm": "Min CFM",
+      "rowMaxCfm": "Max CFM",
+      "rowMinCfm": "Min CFM",
+      "rowSizeCapacity": "Size Capacity",
+      "rowCoolingCfm": "Cooling CFM",
+      "rowHeatingCfm": "Heating CFM",
+      "rowDesignDeltaT": "Design ΔT (cooling)",
+      "rowDeltaTRatio": "ΔT Ratio (C/H)",
+      "rowReheatingCfm": "Reheating CFM",
+      "rowReheatDeltaT": "Reheat ΔT",
+      "rowReheatCapacity": "Reheat Capacity",
+      "sizeCapacityValue": "{capacity} CFM (max {inlet}\")"
+    },
+    "ductType": {
+      "supplyMain": "Cấp chính (Supply Main)",
+      "supplyBranch": "Cấp nhánh (Supply Branch)",
+      "returnMain": "Hồi chính (Return Main)",
+      "exhaust": "Xả (Exhaust)",
+      "freshAir": "Gió tươi (Fresh Air)",
+      "custom": "Tùy chỉnh (Custom)"
+    },
+    "ductMaterial": {
+      "galvanized": "Tôn mạ kẽm (Galvanized)",
+      "fiberglass": "Bông thủy tinh (Fiberglass)",
+      "flexible": "Mềm (Flexible)",
+      "plastic": "Nhựa (Plastic)",
+      "aluminum": "Nhôm (Aluminum)",
+      "stainless": "Inox (Stainless)"
+    },
+    "diffuser": {
+      "title": "Chọn Diffuser / Miệng Gió",
+      "unitMetric": "Metric (SI)",
+      "unitImperial": "Imperial (IP)",
+      "methodTitle": "PHƯƠNG PHÁP",
+      "methodByAirflow": "Theo Lưu Lượng",
+      "methodByRoom": "Theo Phòng",
+      "methodByAch": "Theo ACH",
+      "roomSizeTitle": "KÍCH THƯỚC PHÒNG",
+      "airflowTitle": "LƯU LƯỢNG & ACH",
+      "diffuserTypeTitle": "LOẠI DIFFUSER",
+      "advancedTitle": "TIÊU CHÍ THIẾT KẾ",
+      "resultTitle": "KẾT QUẢ",
+      "fieldLength": "Dài",
+      "fieldWidth": "Rộng",
+      "fieldCeiling": "Chiều cao trần",
+      "fieldTotalAirflow": "Tổng lưu lượng",
+      "fieldAchTarget": "ACH mục tiêu",
+      "fieldAirflowResult": "Tổng lưu lượng (kết quả)",
+      "fieldAirflowForRoom": "Tổng lưu lượng (cho phòng)",
+      "fieldThrowDistance": "Throw distance (mục tiêu)",
+      "fieldMountingHeight": "Chiều cao lắp đặt",
+      "fieldMaxNeckVelocity": "Vận tốc cổ tối đa",
+      "fieldMaxNcRating": "NC rating tối đa",
+      "diffuserCount": "Số lượng diffuser",
+      "suggestedSize": "SIZE ĐỀ XUẤT",
+      "cfmPerUnit": "CFM/chiếc",
+      "totalCfm": "Tổng CFM",
+      "count": "Số lượng",
+      "roomArea": "Diện tích phòng",
+      "roomVolume": "Thể tích phòng",
+      "actualAch": "ACH thực tế",
+      "compareSizeTitle": "BẢNG SO SÁNH SIZE",
+      "colSize": "Size",
+      "colNeckVel": "V_cổ",
+      "colThrow": "Throw",
+      "colNc": "NC",
+      "colDp": "ΔP"
     }
   },
   "category": {
@@ -818,6 +1020,7 @@
     "labelTemp": "Nhiệt độ",
     "labelDistance": "Đơn vị đo khoảng cách",
     "labelGwp": "GWP",
+    "gwp": "GWP-{standard}",
     "reverseSlider": "Đảo ngược thanh trượt",
     "ambientLink": "Áp suất môi trường và máy đo",
     "ambientTitle": "Áp suất môi trường và máy đo",
@@ -996,6 +1199,217 @@
     "tableNeckV": "V_cổ",
     "tableNc": "NC",
     "tableDeltaP": "ΔP"
+  },
+  "toolsCatalog": {
+    "airDistribution": {
+      "name": "Air Distribution",
+      "ductCalculator": {
+        "title": "Duct Calculator",
+        "desc": "Thiết kế ống gió tròn, chữ nhật theo lưu lượng CFM."
+      },
+      "ductPressureLoss": {
+        "title": "Duct Pressure Loss",
+        "desc": "Tính tổn thất áp suất đường ống gió."
+      },
+      "equalFriction": {
+        "title": "Equal Friction Duct Sizer",
+        "desc": "Thiết kế theo phương pháp Equal Friction."
+      },
+      "velocityReduction": {
+        "title": "Velocity Duct Sizer",
+        "desc": "Thiết kế theo phương pháp Velocity."
+      },
+      "fittingLoss": {
+        "title": "Duct Fitting Loss",
+        "desc": "Tổn thất qua co, cút, tê, van..."
+      },
+      "airVelocityCalculator": {
+        "title": "Air Velocity Calculator",
+        "desc": "Tính vận tốc gió trong ống."
+      },
+      "airflowCalculator": {
+        "title": "Airflow Calculator",
+        "desc": "Tính lưu lượng gió CFM / m³/h."
+      },
+      "achCalculator": {
+        "title": "Air Change Calculator (ACH)",
+        "desc": "Số lần thay đổi không khí/giờ."
+      },
+      "diffuserSelection": {
+        "title": "Diffuser Selector",
+        "desc": "Chọn miệng gió phù hợp."
+      },
+      "grilleSelection": {
+        "title": "Grille Selector",
+        "desc": "Chọn cửa gió hồi / cấp."
+      },
+      "vavBoxSizing": {
+        "title": "VAV Box Sizing",
+        "desc": "Chọn hộp VAV theo lưu lượng."
+      },
+      "fanSelection": {
+        "title": "Fan Selection",
+        "desc": "Chọn quạt theo cột áp và lưu lượng."
+      }
+    },
+    "refrigeration": {
+      "name": "Refrigeration",
+      "ptChart": {
+        "title": "PT Chart",
+        "desc": "Biểu đồ Áp suất – Nhiệt độ các môi chất lạnh."
+      },
+      "superheat": {
+        "title": "Superheat Calculator",
+        "desc": "Tính Superheat để chẩn đoán hệ thống."
+      },
+      "subcoolingCalculator": {
+        "title": "Subcooling Calculator",
+        "desc": "Tính Subcooling kiểm tra dàn ngưng."
+      },
+      "refrigerantChargeCalculator": {
+        "title": "Refrigerant Charge Calculator",
+        "desc": "Tính lượng gas nạp thêm / bổ sung."
+      },
+      "refrigerantPipeSizer": {
+        "title": "Refrigerant Pipe Sizer",
+        "desc": "Chọn kích thước ống môi chất lạnh."
+      },
+      "pressureConverter": {
+        "title": "Pressure Converter",
+        "desc": "Chuyển đổi áp suất (PSI, Bar, kPa, MPa, inHg, mmHg)."
+      },
+      "saturationTemperature": {
+        "title": "Saturation Temperature",
+        "desc": "Tra nhiệt độ bão hòa theo áp suất."
+      }
+    },
+    "hydronic": {
+      "name": "Hydronic",
+      "pipeSizer": {
+        "title": "Pipe Sizer",
+        "desc": "Thiết kế đường ống nước theo lưu lượng."
+      },
+      "waterFlow": {
+        "title": "Water Flow Calculator",
+        "desc": "Tính lưu lượng nước qua ống."
+      },
+      "pipePressureLoss": {
+        "title": "Pipe Pressure Loss",
+        "desc": "Tổn thất áp suất đường ống nước."
+      },
+      "pumpHead": {
+        "title": "Pump Head Calculator",
+        "desc": "Tính cột áp bơm yêu cầu."
+      },
+      "pumpSelection": {
+        "title": "Pump Selection",
+        "desc": "Chọn bơm theo lưu lượng và cột áp."
+      },
+      "expansionTank": {
+        "title": "Expansion Tank Calculator",
+        "desc": "Tính dung tích bình giãn nở."
+      }
+    },
+    "loadPsychrometrics": {
+      "name": "Load & Psychrometrics",
+      "coolingLoadCalculator": {
+        "title": "Cooling Load Calculator",
+        "desc": "Tính tải lạnh cho phòng / công trình."
+      },
+      "heatingLoadCalculator": {
+        "title": "Heating Load Calculator",
+        "desc": "Tính tải sưởi cho phòng / công trình."
+      },
+      "psychrometricCalculator": {
+        "title": "Psychrometric Calculator",
+        "desc": "Biểu đồ không khí ẩm tra cứu nhanh."
+      },
+      "dewPointCalculator": {
+        "title": "Dew Point Calculator",
+        "desc": "Tính điểm sương theo nhiệt độ & độ ẩm."
+      },
+      "humidityCalculator": {
+        "title": "Humidity Calculator",
+        "desc": "Tính độ ẩm tương đối / tuyệt đối."
+      },
+      "enthalpyCalculator": {
+        "title": "Enthalpy Calculator",
+        "desc": "Tính enthalpy không khí ẩm."
+      },
+      "freshAirCalculator": {
+        "title": "Fresh Air Calculator",
+        "desc": "Tính lưu lượng gió tươi theo người / diện tích."
+      }
+    },
+    "conversion": {
+      "name": "Conversion",
+      "unitConverter": {
+        "title": "HVAC Unit Converter",
+        "desc": "Chuyển đổi đơn vị HVAC: BTU/h, HP, kW, Tons..."
+      },
+      "temperatureConverter": {
+        "title": "Temperature Converter",
+        "desc": "Chuyển đổi °C, °F, K."
+      },
+      "flowConverter": {
+        "title": "Flow Converter",
+        "desc": "Chuyển đổi CFM, m³/h, L/s, GPM."
+      },
+      "velocityConverter": {
+        "title": "Velocity Converter",
+        "desc": "Chuyển đổi m/s, FPM, km/h."
+      },
+      "powerConverter": {
+        "title": "Power Converter",
+        "desc": "Chuyển đổi W, kW, HP, BTU/h."
+      },
+      "lengthConverter": {
+        "title": "Length Converter",
+        "desc": "Chuyển đổi mm, cm, m, inch, ft."
+      }
+    },
+    "electrical": {
+      "name": "Electrical",
+      "motorCurrentCalculator": {
+        "title": "Motor Current Calculator",
+        "desc": "Tính dòng điện động cơ 1 pha / 3 pha."
+      },
+      "cableSizeCalculator": {
+        "title": "Cable Size Calculator",
+        "desc": "Tính tiết diện cáp theo dòng tải."
+      },
+      "breakerSelector": {
+        "title": "Breaker Selector",
+        "desc": "Chọn CB (MCB/MCCB) phù hợp."
+      },
+      "powerCalculator": {
+        "title": "Power Calculator",
+        "desc": "Tính công suất điện 1 pha / 3 pha."
+      }
+    },
+    "serviceCommissioning": {
+      "name": "Service & Commissioning",
+      "serviceChecklist": {
+        "title": "Service Checklist",
+        "desc": "Checklist bảo trì định kỳ hệ thống HVAC."
+      },
+      "commissioningReport": {
+        "title": "Commissioning Report",
+        "desc": "Biên bản chạy thử & nghiệm thu hệ thống."
+      },
+      "measurementLogger": {
+        "title": "Measurement Logger",
+        "desc": "Ghi số liệu đo đạc tại hiện trường."
+      },
+      "equipmentDatabase": {
+        "title": "Equipment Database",
+        "desc": "Cơ sở dữ liệu thiết bị HVAC."
+      },
+      "errorCodeLookup": {
+        "title": "Error Code Lookup",
+        "desc": "Tra mã lỗi các dòng điều hòa thông dụng."
+      }
+    }
   },
   "nc": "{value} ({count})"
 }

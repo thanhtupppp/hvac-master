@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/hvac/formulas/psychrometric.dart';
 import '../../core/theme/app_colors.dart';
@@ -75,9 +76,9 @@ class _HumidityCalculatorScreenState extends State<HumidityCalculatorScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Độ Ẩm',
-          style: TextStyle(
+        title: Text(
+          'humidity.title'.tr(),
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -107,9 +108,9 @@ class _HumidityCalculatorScreenState extends State<HumidityCalculatorScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'ĐẦU VÀO',
-            style: TextStyle(
+          Text(
+            'humidity.sectionInput'.tr(),
+            style: const TextStyle(
               color: AppColors.textMuted,
               fontSize: 11,
               fontWeight: FontWeight.bold,
@@ -117,9 +118,14 @@ class _HumidityCalculatorScreenState extends State<HumidityCalculatorScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          _buildField('Nhiệt độ không khí', _tempController, '°C'),
+          _buildField('humidity.fieldAirTemp'.tr(), _tempController, '°C'),
           const SizedBox(height: 12),
-          _buildField('Độ ẩm tương đối (RH)', _rhController, '%', max: 100),
+          _buildField(
+            'humidity.fieldRh'.tr(),
+            _rhController,
+            '%',
+            max: 100,
+          ),
         ],
       ),
     );
@@ -180,9 +186,9 @@ class _HumidityCalculatorScreenState extends State<HumidityCalculatorScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'KẾT QUẢ',
-            style: TextStyle(
+          Text(
+            'humidity.resultTitle'.tr(),
+            style: const TextStyle(
               color: AppColors.textMuted,
               fontSize: 11,
               fontWeight: FontWeight.bold,
@@ -191,25 +197,25 @@ class _HumidityCalculatorScreenState extends State<HumidityCalculatorScreen> {
           ),
           const SizedBox(height: 16),
           _resultRow(
-            'Áp suất hơi nước',
+            'humidity.resultVaporPressure'.tr(),
             _pv.isNaN ? '—' : '${_pv.toStringAsFixed(2)} hPa',
             Icons.water_drop,
           ),
           const Divider(color: AppColors.divider),
           _resultRow(
-            'Tỷ lệ ẩm (W)',
+            'humidity.resultHumidityRatio'.tr(),
             _w.isNaN ? '—' : '${_w.toStringAsFixed(4)} kg/kg',
             Icons.opacity,
           ),
           const Divider(color: AppColors.divider),
           _resultRow(
-            'Nhiệt độ bầu ướt',
+            'humidity.resultWetBulb'.tr(),
             _wb.isNaN ? '—' : '${_wb.toStringAsFixed(1)} °C',
             Icons.thermostat,
           ),
           const Divider(color: AppColors.divider),
           _resultRow(
-            'Điểm sương',
+            'humidity.resultDewPoint'.tr(),
             _dp.isNaN ? '—' : '${_dp.toStringAsFixed(1)} °C',
             Icons.ac_unit,
           ),

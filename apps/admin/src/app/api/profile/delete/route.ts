@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebase-admin";
-import { FieldValue, Timestamp } from "firebase-admin/firestore";
 
 /**
  * POST /api/profile/delete — Delete a user account and all associated data.
@@ -8,14 +7,14 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
  * Flow:
  *  1. Verify the user's ID token (checkRevoked: true).
  *  2. Confirm the token UID matches the requested uid (prevent cross-user deletion).
- *  3. Trigger a recent-login check via adminAuth.getUser() to surface
- *     "auth/requires-recent-login" early before destructive writes.
- *  4. Recursively delete all subcollections under users/{uid}.
+ *  3. Confirm the Firebase Auth identity still exists before destructive writes.
+ *  4. Delete nested profile data and top-level user-owned records in parallel.
  *  5. Delete the user document.
  *  6. Delete the Firebase Auth account.
  *
- * If step 3 fails with requires-recent-login, returns 401 so the client
- * can ask the user to re-authenticate before trying again.
+ * The endpoint accepts a verified, non-revoked Firebase ID token. A stricter
+ * maximum `auth_time` can be added if policy requires recent reauthentication
+ * immediately before destructive account operations.
  */
 export async function POST(req: Request) {
   // ── 1. Parse body ─────────────────────────────────────────────────────────
@@ -55,8 +54,11 @@ export async function POST(req: Request) {
   try {
     const decoded = await adminAuth.verifyIdToken(idToken, true); // checkRevoked
     decodedTokenUid = decoded.uid;
-  } catch (err: any) {
-    console.error("[Profile/Delete] Token verification failed:", err?.message);
+  } catch (err: unknown) {
+    console.error(
+      "[Profile/Delete] Token verification failed:",
+      getErrorMessage(err),
+    );
     return NextResponse.json(
       { error: "Invalid or revoked token." },
       { status: 401 },
@@ -74,45 +76,57 @@ export async function POST(req: Request) {
     );
   }
 
-  // ── 4. Trigger recent-login check via adminAuth.getUser() ─────────────────
+  // ── 4. Confirm the Auth identity exists ──────────────────────────────────
   try {
     await adminAuth.getUser(uid);
-  } catch (err: any) {
-    // adminAuth.getUser() internally calls getUserById which requires a
-    // recently-issued token for delete operations.
-    if (
-      err?.code === "auth/requires-recent-login" ||
-      err?.message?.includes("requires-recent-login")
-    ) {
-      console.warn(`[Profile/Delete] requires-recent-login for uid=${uid}`);
+  } catch (err: unknown) {
+    const errorCode = getErrorCode(err);
+    const errorMessage = getErrorMessage(err);
+    if (errorCode === "auth/user-not-found") {
+      console.warn(`[Profile/Delete] Auth account already absent for uid=${uid}`);
+    } else {
+      console.error(
+        `[Profile/Delete] Failed to verify Auth identity for uid=${uid}:`,
+        errorMessage,
+      );
       return NextResponse.json(
-        {
-          error: "requires-recent-login",
-          message: "Vui lòng đăng nhập lại trước khi thực hiện thao tác này.",
-        },
-        { status: 401 },
+        { error: "Failed to verify authentication account." },
+        { status: 500 },
       );
     }
-    // Other errors (user already deleted, etc.) — continue and let the
-    // subsequent operations fail with descriptive errors.
-    console.warn(
-      `[Profile/Delete] adminAuth.getUser warning for uid=${uid}:`,
-      err?.message,
-    );
   }
 
   const userDoc = adminDb.collection("users").doc(uid);
-
-  // ── 5. Recursively delete all subcollections ─────────────────────────────
   try {
-    await deleteSubcollections(userDoc);
+    const userSnapshot = await userDoc.get();
+    if (!userSnapshot.exists) {
+      console.warn(`[Profile/Delete] User document already absent for uid=${uid}`);
+    }
+  } catch (err) {
+    console.error(`[Profile/Delete] Failed to read user doc for uid=${uid}:`, err);
+    return NextResponse.json(
+      { error: "Failed to verify user document." },
+      { status: 500 },
+    );
+  }
+
+  // ── 5. Delete all user-owned Firestore data ───────────────────────────────
+  // The app currently stores bookmarks below users/{uid}; the top-level
+  // queries also cover legacy/future schemas that identify owners by userId.
+  try {
+    await Promise.all([
+      deleteSubcollections(userDoc),
+      deleteOwnedDocuments("bookmarks", uid),
+      deleteOwnedDocuments("history", uid),
+      deleteOwnedDocuments("search_queries", uid),
+    ]);
   } catch (err) {
     console.error(
-      `[Profile/Delete] Failed to delete subcollections for uid=${uid}:`,
+      `[Profile/Delete] Failed to delete Firestore data for uid=${uid}:`,
       err,
     );
     return NextResponse.json(
-      { error: "Failed to delete user subcollections. Please try again." },
+      { error: "Failed to delete user data. Please try again." },
       { status: 500 },
     );
   }
@@ -120,10 +134,10 @@ export async function POST(req: Request) {
   // ── 6. Delete user document ───────────────────────────────────────────────
   try {
     await userDoc.delete();
-  } catch (err: any) {
+  } catch (err: unknown) {
     // Document may not exist (e.g. already deleted or never created).
     // Log but do not fail — proceed to Auth deletion.
-    if (err?.code !== "not-found") {
+    if (getErrorCode(err) !== "not-found") {
       console.error(
         `[Profile/Delete] Failed to delete user doc for uid=${uid}:`,
         err,
@@ -139,8 +153,8 @@ export async function POST(req: Request) {
   // ── 7. Delete Firebase Auth account ──────────────────────────────────────
   try {
     await adminAuth.deleteUser(uid);
-  } catch (err: any) {
-    if (err?.code === "auth/user-not-found") {
+  } catch (err: unknown) {
+    if (getErrorCode(err) === "auth/user-not-found") {
       console.warn(
         `[Profile/Delete] Auth account already absent for uid=${uid}`,
       );
@@ -161,6 +175,42 @@ export async function POST(req: Request) {
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
+
+function getErrorCode(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null || !("code" in error)) {
+    return undefined;
+  }
+  return typeof error.code === "string" ? error.code : undefined;
+}
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  return "Unknown error";
+}
+
+/**
+ * Deletes top-level documents owned by the user in bounded batches. Each query
+ * is independent, so the caller runs the collection purges in parallel.
+ */
+async function deleteOwnedDocuments(
+  collectionName: "bookmarks" | "history" | "search_queries",
+  uid: string,
+): Promise<void> {
+  const query = adminDb
+    .collection(collectionName)
+    .where("userId", "==", uid)
+    .limit(500);
+
+  while (true) {
+    const snapshot = await query.get();
+    if (snapshot.empty) return;
+
+    const batch = adminDb.batch();
+    snapshot.docs.forEach((doc) => batch.delete(doc.ref));
+    await batch.commit();
+  }
+}
 
 /**
  * Recursively deletes all documents in every subcollection under the given
@@ -196,12 +246,12 @@ async function deleteCollectionRecursively(
 
       await batch.commit();
     }
-  } catch (err: any) {
+  } catch (err: unknown) {
     // Firestore error codes: permission-denied, unavailable, etc.
     // Let the top-level handler decide whether to abort the whole deletion.
     console.error(
       `[Profile/Delete] Batch delete failed for collection ${col.path}:`,
-      err?.message ?? err,
+      getErrorMessage(err),
     );
     throw err;
   }

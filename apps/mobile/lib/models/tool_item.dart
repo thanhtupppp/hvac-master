@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 /// Supported unit systems for a tool.
@@ -18,6 +19,13 @@ class ToolItem {
 
   final String title;
   final String desc;
+
+  /// Optional translation key for [title]. Falls back to [title] when null.
+  final String? titleKey;
+
+  /// Optional translation key for [desc]. Falls back to [desc] when null.
+  final String? descKey;
+
   final IconData icon;
   final Color color;
 
@@ -49,6 +57,8 @@ class ToolItem {
     this.categoryId,
     required this.title,
     required this.desc,
+    this.titleKey,
+    this.descKey,
     required this.icon,
     required this.color,
     this.route,
@@ -63,6 +73,12 @@ class ToolItem {
   bool get hasRoute => route != null;
   bool get isComingSoon => !isReady;
   bool get isLocked => isVipOnly || !isReady;
+
+  /// Localized title: prefers [titleKey] when present, falls back to [title].
+  String get localizedTitle => titleKey?.tr() ?? title;
+
+  /// Localized description: prefers [descKey] when present, falls back to [desc].
+  String get localizedDesc => descKey?.tr() ?? desc;
 }
 
 /// Represents a category of related tools.
@@ -78,12 +94,16 @@ class ToolCategory {
   final List<ToolItem> tools;
   final String imageAsset;
 
+  /// Optional translation key for [name]. Falls back to [name] when null.
+  final String? nameKey;
+
   /// Display order in the tools grid (lower = first).
   final int sortOrder;
 
   const ToolCategory({
     required this.id,
     required this.name,
+    this.nameKey,
     required this.emoji,
     required this.icon,
     required this.accent,
@@ -91,4 +111,7 @@ class ToolCategory {
     required this.imageAsset,
     this.sortOrder = 99,
   });
+
+  /// Localized name: prefers [nameKey] when present, falls back to [name].
+  String get localizedName => nameKey?.tr() ?? name;
 }
