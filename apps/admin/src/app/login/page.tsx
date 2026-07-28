@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -26,10 +26,15 @@ import { Eye, EyeOff, ShieldCheck, Loader2 } from "lucide-react";
 // Hoist Google provider to module level to avoid re-initializing on every click
 const googleProvider = new GoogleAuthProvider();
 
+// Generic error message to prevent user enumeration attacks
+const GENERIC_LOGIN_ERROR = "Email hoặc mật khẩu không đúng.";
+const GENERIC_RESET_ERROR =
+  "Nếu email tồn tại trong hệ thống, liên kết khôi phục đã được gửi.";
+
 const FIREBASE_ERROR_MAP: Record<string, string> = {
-  "auth/user-not-found": "Email không tồn tại trong hệ thống.",
-  "auth/wrong-password": "Mật khẩu không đúng.",
-  "auth/invalid-credential": "Thông tin đăng nhập không hợp lệ.",
+  "auth/user-not-found": GENERIC_LOGIN_ERROR,
+  "auth/wrong-password": GENERIC_LOGIN_ERROR,
+  "auth/invalid-credential": GENERIC_LOGIN_ERROR,
   "auth/too-many-requests":
     "Tài khoản bị tạm khóa do nhập sai nhiều lần. Vui lòng thử lại sau.",
   "auth/user-disabled": "Tài khoản đã bị vô hiệu hóa.",
@@ -48,7 +53,6 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [isEmailLoading, setIsEmailLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const failCountRef = useRef(0);
 
   const router = useRouter();
   const { user, loading } = useAuth();
@@ -57,9 +61,9 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!loading && user) {
-      window.location.replace("/");
+      router.replace("/");
     }
-  }, [user, loading]);
+  }, [user, loading, router]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -73,19 +77,15 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (failCountRef.current >= 5) {
-      setError("Bạn đã nhập sai quá 5 lần. Vui lòng đợi và thử lại sau.");
-      return;
-    }
     setError("");
     setIsEmailLoading(true);
 
     try {
       await signInWithEmailAndPassword(auth, email, password);
+      // AuthContext will handle session persistence and redirect
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code ?? "";
       setError(getFirebaseErrorMessage(code));
-      failCountRef.current += 1;
     } finally {
       setIsEmailLoading(false);
     }
@@ -96,10 +96,11 @@ export default function LoginPage() {
     setIsGoogleLoading(true);
     try {
       await signInWithPopup(auth, googleProvider);
+      // AuthContext will handle admin verification and redirect if needed
+      // User sees loading spinner at top of page while checking admin status
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code ?? "";
       setError(getFirebaseErrorMessage(code));
-    } finally {
       setIsGoogleLoading(false);
     }
   };
@@ -112,12 +113,15 @@ export default function LoginPage() {
       return;
     }
     setError("");
+    setIsEmailLoading(true);
     try {
       await sendPasswordResetEmail(auth, email);
-      alert(`Liên kết khôi phục mật khẩu đã được gửi đến email: ${email}`);
-    } catch (err: unknown) {
-      const code = (err as { code?: string })?.code ?? "";
-      setError(getFirebaseErrorMessage(code));
+      setError(GENERIC_RESET_ERROR);
+    } catch {
+      // Always show generic message to prevent email enumeration
+      setError(GENERIC_RESET_ERROR);
+    } finally {
+      setIsEmailLoading(false);
     }
   };
 

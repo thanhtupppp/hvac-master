@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:email_validator/email_validator.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../services/revenuecat_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -40,7 +41,17 @@ class _LoginScreenState extends State<LoginScreen> {
     final enabled = await _storage.read(key: 'biometric_enabled');
     final user = _auth.currentUser;
     if (enabled == 'true' && user != null) {
-      _authenticateBiometrics();
+      // Verify Firebase token is still valid before attempting biometric
+      try {
+        final idTokenResult = await user.getIdTokenResult(false);
+        final tokenExpiration = idTokenResult.expirationTime;
+        if (tokenExpiration != null &&
+            tokenExpiration.isAfter(DateTime.now())) {
+          _authenticateBiometrics();
+        }
+      } catch (e) {
+        // Token invalid, skip biometric auto-login
+      }
     }
   }
 
@@ -62,13 +73,28 @@ class _LoginScreenState extends State<LoginScreen> {
       final email = _emailController.text.trim();
       final password = _passwordController.text.trim();
 
-      await _auth.signInWithEmailAndPassword(email: email, password: password);
+      // Link anonymous account if user is currently anonymous
+      UserCredential result;
+      if (_auth.currentUser?.isAnonymous == true) {
+        final credential = EmailAuthProvider.credential(
+          email: email,
+          password: password,
+        );
+        result = await _auth.currentUser!.linkWithCredential(credential);
+      } else {
+        result = await _auth.signInWithEmailAndPassword(
+          email: email,
+          password: password,
+        );
+      }
 
       // Clean up plaintext password if it exists from previous versions
       await _storage.delete(key: 'cached_password');
-      // Save flag and email, NO password
+      // Enable biometric for future logins
       await _storage.write(key: 'biometric_enabled', value: 'true');
-      await _storage.write(key: 'cached_email', value: email);
+
+      // Sync to RevenueCat after successful login/account linking
+      await RevenueCatService.instance.onAuthStateChanged(result.user);
 
       _popLogin();
     } on FirebaseAuthException catch (e) {
@@ -96,7 +122,6 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
       if (googleUser == null) {
-        // Explicitly update loading state if user cancels Google Sign-In
         setState(() {
           _isLoading = false;
         });
@@ -105,12 +130,28 @@ class _LoginScreenState extends State<LoginScreen> {
 
       final GoogleSignInAuthentication googleAuth =
           await googleUser.authentication;
+
+      // Validate tokens are not null
+      if (googleAuth.accessToken == null || googleAuth.idToken == null) {
+        throw Exception('Google authentication failed: missing tokens');
+      }
+
       final AuthCredential credential = GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
       );
 
-      await _auth.signInWithCredential(credential);
+      // Link anonymous account if user is currently anonymous
+      UserCredential result;
+      if (_auth.currentUser?.isAnonymous == true) {
+        result = await _auth.currentUser!.linkWithCredential(credential);
+      } else {
+        result = await _auth.signInWithCredential(credential);
+      }
+
+      // Sync to RevenueCat after successful login/account linking
+      await RevenueCatService.instance.onAuthStateChanged(result.user);
+
       _popLogin();
     } catch (e) {
       setState(() {
@@ -138,12 +179,37 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       final enabled = await _storage.read(key: 'biometric_enabled');
-      final user = _auth.currentUser; // Firebase persists session automatically
+      final user = _auth.currentUser;
 
       if (enabled != 'true' || user == null) {
         setState(() {
           _errorMessage =
               'Vui lòng đăng nhập bằng Email/Mật khẩu ít nhất một lần.';
+        });
+        return;
+      }
+
+      // Check if Firebase session is still valid before biometric check
+      // Force token refresh to ensure we have a current token
+      try {
+        final idTokenResult = await user.getIdTokenResult(true);
+        final tokenExpiration = idTokenResult.expirationTime;
+        if (tokenExpiration != null &&
+            tokenExpiration.isBefore(DateTime.now())) {
+          // Token expired, require email/password login
+          await _storage.delete(key: 'biometric_enabled');
+          setState(() {
+            _errorMessage =
+                'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại bằng Email/Mật khẩu.';
+          });
+          return;
+        }
+      } catch (e) {
+        // Token refresh failed, require email/password login
+        await _storage.delete(key: 'biometric_enabled');
+        setState(() {
+          _errorMessage =
+              'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.';
         });
         return;
       }
@@ -157,7 +223,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       if (didAuthenticate) {
-        // Firebase session exists -> no need to sign in again, just unlock UI
+        // Biometric verified AND Firebase session is valid
         _popLogin();
       }
     } catch (e) {
@@ -199,6 +265,37 @@ class _LoginScreenState extends State<LoginScreen> {
   void _popLogin() {
     if (mounted && Navigator.canPop(context)) {
       Navigator.pop(context);
+    }
+  }
+
+  /// Sign in anonymously so user can try the app before committing to registration.
+  /// Purchases made as anonymous user will be merged when they later sign up/login.
+  Future<void> _skipLogin() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      // Sign in anonymously
+      final result = await _auth.signInAnonymously();
+
+      // Sync to RevenueCat so anonymous purchases can be merged later
+      await RevenueCatService.instance.onAuthStateChanged(result.user);
+
+      _popLogin();
+    } on FirebaseAuthException catch (e) {
+      setState(() {
+        _errorMessage = e.message ?? 'Đăng nhập vô danh thất bại.';
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+      });
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 
@@ -518,6 +615,21 @@ class _LoginScreenState extends State<LoginScreen> {
                                           : _authenticateBiometrics,
                                     ),
                                   ],
+                                ),
+                                const SizedBox(height: 16),
+
+                                // Skip / Continue as Guest
+                                TextButton(
+                                  onPressed: _isLoading ? null : _skipLogin,
+                                  child: Text(
+                                    'Tiếp tục không cần đăng nhập',
+                                    style: TextStyle(
+                                      color: isDark
+                                          ? AppColors.slate[400]
+                                          : AppColors.slate[600],
+                                      fontSize: 13,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),

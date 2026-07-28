@@ -20,9 +20,14 @@ class LocalePreferences {
   LocalePreferences._();
 
   static const _kUnitSystem = 'app.unitSystem';
+  static SharedPreferences? _prefs;
+
+  static Future<SharedPreferences> get _preferences async {
+    return _prefs ??= await SharedPreferences.getInstance();
+  }
 
   static Future<UnitSystem> loadUnitSystem() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _preferences;
     final raw = prefs.getString(_kUnitSystem);
     return UnitSystem.values.firstWhere(
       (u) => u.name == raw,
@@ -31,14 +36,14 @@ class LocalePreferences {
   }
 
   static Future<void> saveUnitSystem(UnitSystem system) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _preferences;
     await prefs.setString(_kUnitSystem, system.name);
   }
 
   /// Resolve the active unit system, falling back to the locale-derived
   /// default when no preference has been persisted yet.
   static Future<UnitSystem> resolveUnitSystem(Locale? locale) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _preferences;
     final raw = prefs.getString(_kUnitSystem);
     if (raw == null) {
       return UnitSystemX.fromLocale(locale?.languageCode);

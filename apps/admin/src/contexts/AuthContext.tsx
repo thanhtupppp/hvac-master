@@ -6,7 +6,9 @@ import React, {
   useEffect,
   useState,
   useMemo,
+  useCallback,
 } from "react";
+import { useRouter } from "next/navigation";
 import { onAuthStateChanged, User, signOut } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
@@ -75,8 +77,17 @@ async function clearSessionCookie(): Promise<void> {
 }
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const redirectToLogin = useCallback(
+    (error?: string) => {
+      const params = error ? `?error=${error}` : "";
+      router.replace(`/login${params}`);
+    },
+    [router],
+  );
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -90,16 +101,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           } else {
             setUser(null);
             await clearSessionCookie();
-            await signOut(auth);
-            if (typeof window !== "undefined") {
-              window.location.href = "/login?error=unauthorized";
+            try {
+              await signOut(auth);
+            } catch {
+              // signOut error is non-critical; session is cleared
             }
+            redirectToLogin("unauthorized");
           }
         } catch (error) {
           console.error("Error checking admin status in AuthContext:", error);
           setUser(null);
           await clearSessionCookie();
-          await signOut(auth);
+          try {
+            await signOut(auth);
+          } catch {
+            // signOut error is non-critical; session is cleared
+          }
+          redirectToLogin("error");
         }
       } else {
         setUser(null);
@@ -109,7 +127,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [redirectToLogin]);
 
   const contextValue = useMemo(
     () => ({ user, loading, logout }),

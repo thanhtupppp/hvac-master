@@ -61,23 +61,50 @@ Future<void> _initRevenueCat() async {
   // from that user's subcollection. `authStateChanges` does not surface the
   // previous value, so we maintain it in a local variable below.
   String? previousUid;
-  FirebaseAuth.instance.authStateChanges().listen((user) {
-    final currentUid = user?.uid;
-    final previous = previousUid;
-    previousUid = currentUid;
 
-    RevenueCatService.instance.onAuthStateChanged(user);
+  // Use a Completer to ensure we don't miss the first auth state after init.
+  // This prevents race condition where the listener might trigger before
+  // we finish setting up the previousUid variable.
+  final completer = Completer<void>();
 
-    if (user != null) {
-      FcmService.instance.addTokenToUser(user.uid);
-    } else if (previous != null) {
-      // Sign-out path: the current user is null but the prior user is
-      // known. Remove this device's token from their subcollection so the
-      // next account signed in on the same device doesn't receive the
-      // previous owner's VIP-expiry pushes.
-      FcmService.instance.removeTokenFromUser(previous);
+  FirebaseAuth.instance.authStateChanges().listen((user) async {
+    // If this is the first emission (during init), wait until setup is complete
+    if (!completer.isCompleted) {
+      final currentUid = user?.uid;
+      final previous = previousUid;
+      previousUid = currentUid;
+
+      RevenueCatService.instance.onAuthStateChanged(user);
+
+      if (user != null) {
+        FcmService.instance.addTokenToUser(user.uid);
+      } else if (previous != null) {
+        // Sign-out path: the current user is null but the prior user is
+        // known. Remove this device's token from their subcollection so the
+        // next account signed in on the same device doesn't receive the
+        // previous owner's VIP-expiry pushes.
+        FcmService.instance.removeTokenFromUser(previous);
+      }
+
+      completer.complete();
+    } else {
+      // Subsequent auth state changes
+      final currentUid = user?.uid;
+      final previous = previousUid;
+      previousUid = currentUid;
+
+      RevenueCatService.instance.onAuthStateChanged(user);
+
+      if (user != null) {
+        FcmService.instance.addTokenToUser(user.uid);
+      } else if (previous != null) {
+        FcmService.instance.removeTokenFromUser(previous);
+      }
     }
   });
+
+  // Wait for the first emission to complete setup
+  await completer.future;
 }
 
 class HvacApp extends ConsumerWidget {

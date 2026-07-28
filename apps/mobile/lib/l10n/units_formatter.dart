@@ -18,10 +18,7 @@ class UnitsFormatter {
   /// Pick the active `UnitSystem`. Falls back to the locale-derived
   /// default (`en` → imperial, anything else → metric) when no override
   /// is provided.
-  static UnitSystem _resolve({
-    UnitSystem? override,
-    String? langCode,
-  }) {
+  static UnitSystem _resolve({UnitSystem? override, String? langCode}) {
     if (override != null) return override;
     return UnitSystemX.fromLocale(langCode);
   }
@@ -37,7 +34,10 @@ class UnitsFormatter {
     if (system.isMetric) {
       return '${_formatNumber(celsius, fractionDigits: 0)} °C';
     }
-    final f = TemperatureConverter.fromCelsius(celsius, TemperatureUnit.fahrenheit);
+    final f = TemperatureConverter.fromCelsius(
+      celsius,
+      TemperatureUnit.fahrenheit,
+    );
     return '${_formatNumber(f, fractionDigits: 0)} °F';
   }
 
@@ -103,13 +103,13 @@ class UnitsFormatter {
     return '${_formatNumber(ft, fractionDigits: 1)} ft';
   }
 
-  /// Locale-aware number formatting. Uses `vi` as the fallback locale.
+  /// Locale-aware number formatting. Uses 'en' as the fallback locale.
   static String formatNumber(
     double value, {
     int? fractionDigits,
     String? langCode,
   }) {
-    final lc = langCode ?? 'vi';
+    final lc = langCode ?? 'en';
     final fmt = NumberFormat.decimalPattern(lc);
     if (fractionDigits != null) {
       fmt.minimumFractionDigits = fractionDigits;

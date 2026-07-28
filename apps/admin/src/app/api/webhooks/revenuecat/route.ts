@@ -129,12 +129,24 @@ export async function POST(req: Request) {
   const stableId = originalTransactionId || event_id;
   const paymentDocId = stableId;
 
-  // 4. Determine VIP status from event type
+  // 4. Idempotency check — skip if this event was already processed
+  const paymentRef = adminDb.collection("payments").doc(paymentDocId);
+  try {
+    const existingPayment = await paymentRef.get();
+    if (existingPayment.exists && existingPayment.data()?.revenuecatEventId === event_id) {
+      console.log(`[RevenueCat Webhook] Duplicate event ${event_id} — skipping.`);
+      return NextResponse.json({ ok: true, event_id, skipped: "duplicate" }, { status: 200 });
+    }
+  } catch (err) {
+    console.warn("[RevenueCat Webhook] Idempotency check failed:", err);
+    // Continue anyway — don't block on read errors
+  }
+
+  // 5. Determine VIP status from event type
   const isGranting = isVipGrantingEvent(event_type, isTrialConversion);
   const isDefinitelyRevoking = isDefinitelyRevokingEvent(event_type);
 
   // 5. Upsert payment record
-  const expiryTime = expirationAtMs
     ? Timestamp.fromMillis(expirationAtMs)
     : null;
   const purchaseTime = purchaseAtMs
@@ -194,11 +206,16 @@ export async function POST(req: Request) {
     console.error("[RevenueCat Webhook] Failed to write payment doc:", err);
   }
 
-  // 6. Update user VIP entitlement
-  if (isGranting) {
-    await grantVip(userId, paymentDocId, expiryTime, productId);
-  } else if (isDefinitelyRevoking) {
-    await revokeVip(userId);
+  // 7. Update user VIP entitlement
+  try {
+    if (isGranting) {
+      await grantVip(userId, paymentDocId, expiryTime, productId);
+    } else if (isDefinitelyRevoking) {
+      await revokeVip(userId);
+    }
+  } catch (err) {
+    console.error("[RevenueCat Webhook] VIP update failed:", err);
+    return NextResponse.json({ error: "VIP update failed." }, { status: 500 });
   }
   // CANCELLATION and BILLING_ISSUE: do NOT revoke here.
   // CANCELLATION means auto-renew is OFF but user still has access until period end.
@@ -242,10 +259,14 @@ function isVipGrantingEvent(
 /** Events that definitively end the subscription — revoke VIP immediately. */
 function isDefinitelyRevokingEvent(eventType: string): boolean {
   const type = (eventType || "").toUpperCase();
-  return type === "EXPIRATION";
+  return (
+    type === "EXPIRATION" ||
+    type === "ENTITLEMENT_REVOKED" // refund or admin revocation
+  );
   // NOTE: CANCELLATION means "user turned off auto-renew" — they still have
   // access until period end. BILLING_ISSUE has a grace period. Neither should
-  // revoke VIP here. RevenueCat will send EXPIRATION when access truly ends.
+  // revoke VIP here. RevenueCat will send EXPIRATION or ENTITLEMENT_REVOKED
+  // when access truly ends.
 }
 
 async function grantVip(
@@ -255,20 +276,32 @@ async function grantVip(
   productId?: string,
 ): Promise<void> {
   const tier = mapProductIdToTier(productId);
-  const userUpdate: Record<string, any> = {
-    isPremium: true,
-    activeSubscriptionId,
-    subscriptionTier: tier,
-    updatedAt: FieldValue.serverTimestamp(),
-  };
-  if (expiryTime) {
-    userUpdate.premiumExpiry = expiryTime;
-  }
-  await adminDb
-    .collection("users")
-    .doc(userId)
-    .set(userUpdate, { merge: true });
-  console.log(`[RevenueCat Webhook] Granted VIP to user ${userId} (tier=${tier})`);
+
+  // Use transaction to prevent race conditions when granting VIP.
+  // Also validates user document exists to prevent creating orphaned records.
+  await adminDb.runTransaction(async (tx) => {
+    const userRef = adminDb.collection("users").doc(userId);
+    const userSnapshot = await tx.get(userRef);
+
+    // Skip if user document doesn't exist (Firebase account was deleted)
+    if (!userSnapshot.exists) {
+      console.warn(`[RevenueCat Webhook] User ${userId} not found — skipping grantVip.`);
+      return;
+    }
+
+    const userUpdate: Record<string, any> = {
+      isPremium: true,
+      activeSubscriptionId,
+      subscriptionTier: tier,
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+    if (expiryTime) {
+      userUpdate.premiumExpiry = expiryTime;
+    }
+
+    tx.set(userRef, userUpdate, { merge: true });
+    console.log(`[RevenueCat Webhook] Granted VIP to user ${userId} (tier=${tier})`);
+  });
 }
 
 async function revokeVip(userId: string): Promise<void> {

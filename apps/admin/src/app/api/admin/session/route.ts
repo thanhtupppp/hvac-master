@@ -18,10 +18,7 @@ export async function POST(req: Request) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json(
-      { error: "Invalid JSON body." },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
   const action = body?.action;
@@ -29,10 +26,7 @@ export async function POST(req: Request) {
   if (action === "set") {
     const idToken = body?.idToken;
     if (!idToken || typeof idToken !== "string") {
-      return NextResponse.json(
-        { error: "Missing idToken." },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Missing idToken." }, { status: 400 });
     }
     const res = NextResponse.json({ ok: true });
     res.cookies.set("__AdminSession", idToken, {
@@ -53,6 +47,7 @@ export async function POST(req: Request) {
       sameSite: "lax",
       path: "/",
       maxAge: 0,
+      expires: new Date(0),
     });
     return res;
   }

@@ -26,9 +26,21 @@ class _LocaleSettingsScreenState extends State<LocaleSettingsScreen> {
   Future<void> _onSelect(Locale next) async {
     if (_selected == next) return;
     setState(() => _selected = next);
-    final ez = EasyLocalization.of(context);
-    if (ez == null) return;
-    await ez.setLocale(next);
+    try {
+      final ez = EasyLocalization.of(context);
+      if (ez == null) {
+        debugPrint(
+          '[LocaleSettings] EasyLocalization not found in widget tree',
+        );
+        return;
+      }
+      await ez.setLocale(next);
+    } catch (e) {
+      debugPrint('[LocaleSettings] Failed to set locale: $e');
+      if (!mounted) return;
+      setState(() => _selected = _selected);
+      return;
+    }
     if (!mounted) return;
     Navigator.of(context).pop();
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/routes/app_routes.dart';
 import '../../l10n/locale_settings_screen.dart';
@@ -85,9 +86,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('profile.avatarColorFailed'.tr())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('profile.avatarColorFailed'.tr())));
     }
   }
 
@@ -98,7 +99,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         backgroundColor: AppColors.bgSecondary,
         title: Text(
           'profile.deleteAccountTitle'.tr(),
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         content: Text(
           'profile.deleteAccountWarning'.tr(),
@@ -410,7 +414,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
-                            user.isPremium ? 'common.manage'.tr() : 'common.upgrade'.tr(),
+                            user.isPremium
+                                ? 'common.manage'.tr()
+                                : 'common.upgrade'.tr(),
                             style: TextStyle(
                               color: user.isPremium
                                   ? Colors.amber
@@ -585,10 +591,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: ListTile(
-                    leading: const Icon(
-                      Icons.language,
-                      color: Colors.white70,
-                    ),
+                    leading: const Icon(Icons.language, color: Colors.white70),
                     title: Text(
                       'settings.language'.tr(),
                       style: const TextStyle(color: Colors.white, fontSize: 14),
@@ -652,7 +655,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           color: AppColors.textMuted,
                         ),
                         onTap: () async {
+                          const storage = FlutterSecureStorage();
                           await FirebaseAuth.instance.signOut();
+                          // Clear biometric flag on logout for security
+                          await storage.delete(key: 'biometric_enabled');
                           if (!context.mounted) return;
                           Navigator.of(context).pop();
                         },

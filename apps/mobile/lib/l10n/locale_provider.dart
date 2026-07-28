@@ -25,12 +25,12 @@ final localeProvider = StateNotifierProvider<LocaleNotifier, Locale>(
 /// Widget helper: change the active locale through both
 /// `EasyLocalization` (persists across launches via `saveLocale`) and the
 /// Riverpod `localeProvider` (so any listeners re-render immediately).
-Future<void> setLocaleForContext(
-  BuildContext context,
-  Locale locale,
-) async {
+Future<void> setLocaleForContext(BuildContext context, Locale locale) async {
   final ez = EasyLocalization.of(context);
-  if (ez == null) return;
+  if (ez == null) {
+    debugPrint('[LocaleProvider] EasyLocalization not found in widget tree');
+    return;
+  }
   await ez.setLocale(locale);
   // Riverpod state will be updated on the next build via the
   // EasyLocalization listener — no manual propagation needed.
