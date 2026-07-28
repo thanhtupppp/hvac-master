@@ -1040,6 +1040,7 @@
   },
   "ductCalculator": {
     "title": "Duct Design Calculator",
+    "errorCalc": "Calculation error",
     "methodVelocity": "Velocity",
     "methodFriction": "Friction",
     "labelDuctType": "Duct type",

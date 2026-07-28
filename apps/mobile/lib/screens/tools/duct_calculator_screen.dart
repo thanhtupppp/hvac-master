@@ -21,11 +21,6 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
   final _frictionController = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
   void dispose() {
     _flowController.dispose();
     _velocityController.dispose();
@@ -116,7 +111,7 @@ class _DuctCalculatorScreenState extends ConsumerState<DuctCalculatorScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20),
                 child: Text(
-                  state.errorMessage ?? 'Lỗi tính toán',
+                  state.errorMessage ?? 'ductCalculator.errorCalc'.tr(),
                   style: const TextStyle(
                     color: Colors.red,
                     fontWeight: FontWeight.bold,

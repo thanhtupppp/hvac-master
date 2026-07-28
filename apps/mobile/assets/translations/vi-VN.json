@@ -1040,6 +1040,7 @@
   },
   "ductCalculator": {
     "title": "Tính Toán Thiết Kế Ống Gió",
+    "errorCalc": "Lỗi tính toán",
     "methodVelocity": "Velocity",
     "methodFriction": "Friction",
     "labelDuctType": "Loại đường ống",
