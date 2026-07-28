@@ -187,14 +187,16 @@ export async function POST(req: Request) {
           userEmail: userDoc.data()?.email || "",
         });
       }
-    } catch {}
+    } catch (userErr) {
+      console.warn("[RevenueCat Webhook] User email backfill failed:", userErr);
+    }
   } catch (err) {
     console.error("[RevenueCat Webhook] Failed to write payment doc:", err);
   }
 
   // 6. Update user VIP entitlement
   if (isGranting) {
-    await grantVip(userId, paymentDocId, expiryTime);
+    await grantVip(userId, paymentDocId, expiryTime, productId);
   } else if (isDefinitelyRevoking) {
     await revokeVip(userId);
   }
@@ -207,6 +209,21 @@ export async function POST(req: Request) {
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
+
+const RC_TIER_MAP: Record<string, number> = {
+  monthly_vip: 1,
+  annual_vip: 2,
+  lifetime_vip: 3,
+};
+
+function mapProductIdToTier(productId: string | undefined): number {
+  if (!productId) return 1;
+  const normalized = productId.toLowerCase();
+  for (const [key, tier] of Object.entries(RC_TIER_MAP)) {
+    if (normalized.includes(key)) return tier;
+  }
+  return 1;
+}
 
 function isVipGrantingEvent(
   eventType: string,
@@ -235,10 +252,13 @@ async function grantVip(
   userId: string,
   activeSubscriptionId: string,
   expiryTime: Timestamp | null,
+  productId?: string,
 ): Promise<void> {
+  const tier = mapProductIdToTier(productId);
   const userUpdate: Record<string, any> = {
     isPremium: true,
     activeSubscriptionId,
+    subscriptionTier: tier,
     updatedAt: FieldValue.serverTimestamp(),
   };
   if (expiryTime) {
@@ -248,7 +268,7 @@ async function grantVip(
     .collection("users")
     .doc(userId)
     .set(userUpdate, { merge: true });
-  console.log(`[RevenueCat Webhook] Granted VIP to user ${userId}`);
+  console.log(`[RevenueCat Webhook] Granted VIP to user ${userId} (tier=${tier})`);
 }
 
 async function revokeVip(userId: string): Promise<void> {
@@ -257,6 +277,7 @@ async function revokeVip(userId: string): Promise<void> {
       isPremium: false,
       premiumExpiry: null,
       activeSubscriptionId: null,
+      subscriptionTier: 0,
       updatedAt: FieldValue.serverTimestamp(),
     },
     { merge: true },
