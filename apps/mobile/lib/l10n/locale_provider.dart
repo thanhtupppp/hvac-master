@@ -1,26 +1,63 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 import 'package:easy_localization/easy_localization.dart';
+
+import 'locale_persistence.dart';
 
 /// Holds the currently active locale. Defaults to vi-VN to match
 /// the application's `fallbackLocale`. Persistence is handled by
 /// `easy_localization` (`saveLocale: true`) — this notifier mirrors the
 /// active locale so widgets can subscribe via Riverpod.
-class LocaleNotifier extends StateNotifier<Locale> {
-  LocaleNotifier() : super(const Locale('vi', 'VN'));
+class LocaleNotifier extends Notifier<Locale> {
+  @override
+  Locale build() => const Locale('vi', 'VN');
 
-  /// Updates the in-memory locale state. Persistence is handled by
-  /// callers that invoke `EasyLocalization.of(context).setLocale`.
   void setLocale(Locale locale) {
     state = locale;
   }
 }
 
 /// App-wide locale provider.
-final localeProvider = StateNotifierProvider<LocaleNotifier, Locale>(
-  (ref) => LocaleNotifier(),
+final localeProvider = NotifierProvider<LocaleNotifier, Locale>(
+  LocaleNotifier.new,
 );
+
+// ─── Unit System Provider ────────────────────────────────────────────────────
+
+/// Global unit system state with SharedPreferences persistence.
+class UnitSystemNotifier extends Notifier<UnitSystem> {
+  @override
+  UnitSystem build() => UnitSystem.metric;
+
+  /// Load persisted unit system preference.
+  Future<void> load() async {
+    state = await LocalePreferences.loadUnitSystem();
+  }
+
+  /// Update unit system and persist to SharedPreferences.
+  Future<void> setUnitSystem(UnitSystem system) async {
+    await LocalePreferences.saveUnitSystem(system);
+    state = system;
+  }
+
+  /// Toggle between metric and imperial.
+  Future<void> toggle() async {
+    final next = state == UnitSystem.metric
+        ? UnitSystem.imperial
+        : UnitSystem.metric;
+    await setUnitSystem(next);
+  }
+}
+
+/// App-wide unit system provider.
+final unitSystemProvider = NotifierProvider<UnitSystemNotifier, UnitSystem>(
+  UnitSystemNotifier.new,
+);
+
+/// Convenience provider for unit system in format widgets.
+final isMetricProvider = Provider<bool>((ref) {
+  return ref.watch(unitSystemProvider).isMetric;
+});
 
 /// Widget helper: change the active locale through both
 /// `EasyLocalization` (persists across launches via `saveLocale`) and the

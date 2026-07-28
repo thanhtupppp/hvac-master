@@ -77,6 +77,16 @@ final userProfileProvider = StreamProvider<UserModel?>((ref) {
   return controller.stream;
 });
 
+/// Convenience provider to check if current user is premium.
+final isPremiumProvider = Provider<bool>((ref) {
+  final userAsync = ref.watch(userProfileProvider);
+  return userAsync.when(
+    data: (user) => user?.isPremium ?? false,
+    loading: () => false,
+    error: (_, __) => false,
+  );
+});
+
 /// Service class containing helper methods to update user profiles and delete accounts.
 class UserProfileService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;

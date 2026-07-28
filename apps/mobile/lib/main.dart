@@ -1,19 +1,21 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'firebase_options.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'services/revenuecat_service.dart';
 import 'services/fcm_service.dart';
+import 'services/ad_service.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'core/theme/app_theme.dart';
 import 'core/routes/app_routes.dart';
+import 'l10n/locale_persistence.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,20 +24,25 @@ void main() async {
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
+  // Pre-load persisted unit system into SharedPreferences cache.
+  await LocalePreferences.loadUnitSystem();
+
   if (!kIsWeb) {
-    unawaited(MobileAds.instance.initialize());
+    unawaited(AdService.instance.initialize());
   }
 
   // RevenueCat must know the Firebase identity before any purchase starts.
   await _initRevenueCat();
 
   runApp(
-    EasyLocalization(
-      supportedLocales: const [Locale('vi', 'VN'), Locale('en', 'US')],
-      path: 'assets/translations',
-      fallbackLocale: const Locale('vi', 'VN'),
-      saveLocale: true,
-      child: const ProviderScope(child: HvacApp()),
+    ProviderScope(
+      child: EasyLocalization(
+        supportedLocales: const [Locale('vi', 'VN'), Locale('en', 'US')],
+        path: 'assets/translations',
+        fallbackLocale: const Locale('vi', 'VN'),
+        saveLocale: true,
+        child: const HvacApp(),
+      ),
     ),
   );
 }
@@ -112,35 +119,46 @@ class HvacApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return MaterialApp(
-      title: 'app.title'.tr(),
-      localizationsDelegates: [
-        ...context.localizationDelegates,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: context.supportedLocales,
-      locale: context
-          .locale, // Automatically detects system locale or uses fallback
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system, // Dark mode support based on system settings
-      onGenerateRoute: AppRoutes.onGenerateRoute,
-      home: StreamBuilder<User?>(
-        stream: FirebaseAuth.instance.authStateChanges(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            );
-          }
-          if (snapshot.hasData) {
-            return const HomeScreen();
-          }
-          return const OnboardingScreen();
-        },
+    final locale = context.locale;
+    final isRtl = _isRtlLocale(locale);
+
+    return Directionality(
+      textDirection: isRtl ? ui.TextDirection.rtl : ui.TextDirection.ltr,
+      child: MaterialApp(
+        title: 'app.title'.tr(),
+        localizationsDelegates: [
+          ...context.localizationDelegates,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: context.supportedLocales,
+        locale: locale,
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: ThemeMode.system,
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: StreamBuilder<User?>(
+          stream: FirebaseAuth.instance.authStateChanges(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (snapshot.hasData) {
+              return const HomeScreen();
+            }
+            return const OnboardingScreen();
+          },
+        ),
       ),
     );
+  }
+
+  /// Returns true for RTL locales (Arabic, Hebrew, Persian, Urdu).
+  static bool _isRtlLocale(Locale locale) {
+    final code = locale.languageCode.toLowerCase();
+    return ['ar', 'he', 'fa', 'ur', 'ps', 'sd'].contains(code);
   }
 }

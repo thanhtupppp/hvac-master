@@ -7,21 +7,9 @@ import '../features/hydronic/constants/hydronic_constants.dart';
 import 'locale_persistence.dart';
 
 /// Pure-Dart helper that formats engineering values (temperature, flow,
-/// pressure, power, head, numbers) using either the user's explicit
-/// `UnitSystem` override or the locale-derived default.
-///
-/// All formatters are deterministic and side-effect free — pass
-/// `override` to bypass the locale-derived default.
+/// pressure, power, head, numbers) using the provided UnitSystem.
 class UnitsFormatter {
   UnitsFormatter._();
-
-  /// Pick the active `UnitSystem`. Falls back to the locale-derived
-  /// default (`en` → imperial, anything else → metric) when no override
-  /// is provided.
-  static UnitSystem _resolve({UnitSystem? override, String? langCode}) {
-    if (override != null) return override;
-    return UnitSystemX.fromLocale(langCode);
-  }
 
   /// Format a temperature given in Celsius. Returns e.g. `"0 °C"` or
   /// `"32 °F"`.
@@ -30,15 +18,15 @@ class UnitsFormatter {
     UnitSystem? override,
     String? langCode,
   }) {
-    final system = _resolve(override: override, langCode: langCode);
+    final system = override ?? UnitSystem.metric;
     if (system.isMetric) {
-      return '${_formatNumber(celsius, fractionDigits: 0)} °C';
+      return '${_formatNumber(celsius, fractionDigits: 0, langCode: langCode)} °C';
     }
     final f = TemperatureConverter.fromCelsius(
       celsius,
       TemperatureUnit.fahrenheit,
     );
-    return '${_formatNumber(f, fractionDigits: 0)} °F';
+    return '${_formatNumber(f, fractionDigits: 0, langCode: langCode)} °F';
   }
 
   /// Format a flow rate given in m³/h. Returns e.g. `"1.50 m³/h"` or
@@ -48,12 +36,12 @@ class UnitsFormatter {
     UnitSystem? override,
     String? langCode,
   }) {
-    final system = _resolve(override: override, langCode: langCode);
+    final system = override ?? UnitSystem.metric;
     if (system.isMetric) {
-      return '${_formatNumber(cubicMeterPerHour, fractionDigits: 2)} m³/h';
+      return '${_formatNumber(cubicMeterPerHour, fractionDigits: 2, langCode: langCode)} m³/h';
     }
     final gpm = cubicMeterPerHour * HydronicConstants.m3hToGpm;
-    return '${_formatNumber(gpm, fractionDigits: 2)} GPM';
+    return '${_formatNumber(gpm, fractionDigits: 2, langCode: langCode)} GPM';
   }
 
   /// Format a pressure given in Pascal. Returns e.g. `"100 kPa"` or
@@ -63,13 +51,13 @@ class UnitsFormatter {
     UnitSystem? override,
     String? langCode,
   }) {
-    final system = _resolve(override: override, langCode: langCode);
+    final system = override ?? UnitSystem.metric;
     if (system.isMetric) {
       final kpa = pascal / 1000.0;
-      return '${_formatNumber(kpa, fractionDigits: 1)} kPa';
+      return '${_formatNumber(kpa, fractionDigits: 1, langCode: langCode)} kPa';
     }
     final psi = PressureConverter.fromPascal(pascal, PressureUnit.psi);
-    return '${_formatNumber(psi, fractionDigits: 1)} psi';
+    return '${_formatNumber(psi, fractionDigits: 1, langCode: langCode)} psi';
   }
 
   /// Format a power given in Watts. Returns e.g. `"1.50 kW"` or
@@ -79,13 +67,13 @@ class UnitsFormatter {
     UnitSystem? override,
     String? langCode,
   }) {
-    final system = _resolve(override: override, langCode: langCode);
+    final system = override ?? UnitSystem.metric;
     if (system.isMetric) {
       final kw = PowerConverter.fromWatts(watt, PowerUnit.kw);
-      return '${_formatNumber(kw, fractionDigits: 2)} kW';
+      return '${_formatNumber(kw, fractionDigits: 2, langCode: langCode)} kW';
     }
     final btu = PowerConverter.fromWatts(watt, PowerUnit.btuHr);
-    return '${_formatNumber(btu, fractionDigits: 2)} BTU/h';
+    return '${_formatNumber(btu, fractionDigits: 2, langCode: langCode)} BTU/h';
   }
 
   /// Format a pump head given in metres. Returns e.g. `"10.0 m"` or
@@ -95,12 +83,12 @@ class UnitsFormatter {
     UnitSystem? override,
     String? langCode,
   }) {
-    final system = _resolve(override: override, langCode: langCode);
+    final system = override ?? UnitSystem.metric;
     if (system.isMetric) {
-      return '${_formatNumber(meter, fractionDigits: 1)} m';
+      return '${_formatNumber(meter, fractionDigits: 1, langCode: langCode)} m';
     }
     final ft = meter / HydronicConstants.ftToM;
-    return '${_formatNumber(ft, fractionDigits: 1)} ft';
+    return '${_formatNumber(ft, fractionDigits: 1, langCode: langCode)} ft';
   }
 
   /// Locale-aware number formatting. Uses 'en' as the fallback locale.
@@ -120,7 +108,15 @@ class UnitsFormatter {
 
   // Internal helper so unit formatters reuse the same locale-aware
   // decimal formatting without duplicating the boilerplate.
-  static String _formatNumber(double value, {required int fractionDigits}) {
-    return formatNumber(value, fractionDigits: fractionDigits);
+  static String _formatNumber(
+    double value, {
+    required int fractionDigits,
+    String? langCode,
+  }) {
+    return formatNumber(
+      value,
+      fractionDigits: fractionDigits,
+      langCode: langCode,
+    );
   }
 }
