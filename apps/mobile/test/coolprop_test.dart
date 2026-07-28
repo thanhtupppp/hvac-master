@@ -129,5 +129,18 @@ void main() {
       expect(temp.isInfinite, false);
       expect(temp, closeTo(20.0, 3.0));
     });
+
+    test('R41 pressure at 0°C is ~28 bar (distinct from R32 value of ~8.2 bar)', () {
+      final t = Thermodynamics();
+      final p = t.getPressureFromTemp(
+        refrigerant: 'R41',
+        tempCelsius: 0.0,
+        pressureUnit: 'Bar',
+        isGauge: false,
+      );
+      expect(p.isNaN, false, reason: 'R41 at 0°C should be in Antoine range');
+      expect(p, closeTo(28.0, 2.0),
+          reason: 'R41 pressure at 0°C should be ~28 bar');
+    });
   });
 }

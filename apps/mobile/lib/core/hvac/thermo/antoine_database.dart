@@ -209,18 +209,18 @@ const Map<String, Map<String, AntoineCoefficients>> antoineDatabase = {
   },
   'R41': {
     'bubble': AntoineCoefficients(
-      a1: 10.271,
-      a2: -2059.6,
-      a3: 252.1,
-      tMin: -70.0,
-      tMax: 44.13,
+      a1: 9.432,
+      a2: -1565.0,
+      a3: 258.5,
+      tMin: -100.0,
+      tMax: 44.0,
     ),
     'dew': AntoineCoefficients(
-      a1: 10.271,
-      a2: -2059.6,
-      a3: 252.1,
-      tMin: -70.0,
-      tMax: 44.13,
+      a1: 9.432,
+      a2: -1565.0,
+      a3: 258.5,
+      tMin: -100.0,
+      tMax: 44.0,
     ),
   },
 };
