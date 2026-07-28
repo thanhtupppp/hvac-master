@@ -214,7 +214,7 @@ class PTCalculatorController extends ChangeNotifier {
   }
 
   // Atmospheric settings getters
-  String get gaugeType => _thermo.settings.gaugeType.label;
+  String get gaugeType => _thermo.settings.gaugeType.key;
   bool get useBarometer => _thermo.settings.useBarometer;
   double get elevation => _thermo.settings.elevationMeters;
 
@@ -225,14 +225,14 @@ class PTCalculatorController extends ChangeNotifier {
     required double elevation,
   }) {
     final s = _thermo.settings;
-    if (s.gaugeType.label == gaugeType &&
+    if ((s.gaugeType.key == gaugeType || s.gaugeType.label == gaugeType) &&
         s.useBarometer == useBarometer &&
         s.elevationMeters == elevation) {
       return;
     }
     _applyConfigChange(
       mutate: () {
-        _thermo.settings.gaugeType = GaugeType.fromString(gaugeType);
+        _thermo.settings.gaugeType = GaugeType.fromKey(gaugeType);
         _thermo.settings.useBarometer = useBarometer;
         _thermo.settings.elevationMeters = elevation;
       },

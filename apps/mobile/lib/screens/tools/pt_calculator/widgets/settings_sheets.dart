@@ -489,7 +489,7 @@ class _AmbientPressureBottomSheetState
                   ),
                   onPressed: () {
                     setState(() {
-                      _tempGaugeType = 'Khô';
+                      _tempGaugeType = 'dry';
                       _tempUseBarometer = false;
                       _tempElevation = 100.0;
                     });
@@ -540,9 +540,14 @@ class _AmbientPressureBottomSheetState
   }
 
   Widget _buildGaugeTypeSegmentedControl(
-    String selectedType,
+    String selectedKey,
     ValueChanged<String> onChanged,
   ) {
+    final options = [
+      (key: 'dry', label: 'pt.gaugeTypeDry'.tr()),
+      (key: 'liquidFilled', label: 'pt.gaugeTypeLiquid'.tr()),
+    ];
+
     return Container(
       height: 48,
       decoration: BoxDecoration(
@@ -551,22 +556,21 @@ class _AmbientPressureBottomSheetState
       ),
       padding: const EdgeInsets.all(3),
       child: Row(
-        children: [
-          'pt.gaugeTypeDry'.tr(),
-          'pt.gaugeTypeLiquid'.tr(),
-        ].map((type) {
-          final isSelected = type == selectedType;
+        children: options.map((opt) {
+          final isSelected = opt.key == selectedKey ||
+              (selectedKey == 'Khô' && opt.key == 'dry') ||
+              (selectedKey == 'Đầy chất lỏng' && opt.key == 'liquidFilled');
           return Expanded(
             child: Material(
               color: isSelected ? const Color(0xFF334155) : Colors.transparent,
               borderRadius: BorderRadius.circular(9),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: () => onChanged(type),
+                onTap: () => onChanged(opt.key),
                 child: Container(
                   alignment: Alignment.center,
                   child: Text(
-                    type,
+                    opt.label,
                     style: TextStyle(
                       color: isSelected ? Colors.white : Colors.white30,
                       fontWeight: isSelected

@@ -4,6 +4,15 @@ enum GaugeType {
   dry,
   liquidFilled;
 
+  String get key {
+    switch (this) {
+      case GaugeType.dry:
+        return 'dry';
+      case GaugeType.liquidFilled:
+        return 'liquidFilled';
+    }
+  }
+
   String get label {
     switch (this) {
       case GaugeType.dry:
@@ -13,12 +22,14 @@ enum GaugeType {
     }
   }
 
-  static GaugeType fromString(String label) {
-    if (label == 'Đầy chất lỏng' || label == 'liquidFilled') {
+  static GaugeType fromKey(String key) {
+    if (key == 'liquidFilled' || key == 'Đầy chất lỏng' || key == 'liquid') {
       return GaugeType.liquidFilled;
     }
     return GaugeType.dry;
   }
+
+  static GaugeType fromString(String label) => fromKey(label);
 }
 
 class AtmosphericSettings {
