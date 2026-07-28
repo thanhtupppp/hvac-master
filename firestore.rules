@@ -47,7 +47,7 @@ service cloud.firestore {
     // Collection "users": Người dùng đọc được doc của chính mình,
     // nhưng KHÔNG được sửa entitlement fields và status — chỉ Admin SDK (webhook/api) được ghi.
     //
-    // Entitlement fields: isPremium, premiumExpiry, activeSubscriptionId, isPremiumOverride
+    // Entitlement fields: isPremium, premiumExpiry, activeSubscriptionId, isPremiumOverride, subscriptionTier
     // Server-managed field: status
     // Typical client profile fields: displayName, photoURL, updatedAt
     //
@@ -80,7 +80,7 @@ service cloud.firestore {
         || (request.auth != null
           && request.auth.uid == userId
           && !request.resource.data.diff(resource.data).affectedKeys()
-            .hasAny(["isPremium", "premiumExpiry", "activeSubscriptionId", "isPremiumOverride", "status"]));
+            .hasAny(["isPremium", "premiumExpiry", "activeSubscriptionId", "isPremiumOverride", "status", "subscriptionTier"]));
 
       // Subcollections (bookmarks, etc.)
       match /{document=**} {

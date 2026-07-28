@@ -421,6 +421,23 @@ async function handleSubscriptionNotification(
   }
 
   if (userId) {
+    // Determine tier from the incoming productId, then compare with stored tier.
+    const newTier = TIER_MAP[subscriptionId] ?? SubscriptionTier.FREE;
+    let upgradeFromTier: SubscriptionTier = SubscriptionTier.FREE;
+    try {
+      const userSnap = await adminDb.collection("users").doc(userId).get();
+      if (userSnap.exists) {
+        const storedTier = userSnap.get("subscriptionTier");
+        upgradeFromTier =
+          typeof storedTier === "number" ? (storedTier as SubscriptionTier) : SubscriptionTier.FREE;
+      }
+    } catch (fetchErr) {
+      console.warn(
+        `[GooglePlay Webhook] Could not read previous tier for uid=${userId}; assuming FREE.`,
+        getErrorMessage(fetchErr),
+      );
+    }
+
     const result = await applySubscriptionEntitlement({
       userId,
       paymentDocId,
@@ -428,26 +445,49 @@ async function handleSubscriptionNotification(
       expiryTime,
       expiryMillis,
       autoRenewing,
+      newTier,
+      upgradeFromTier,
+      bonusDays: UPGRADE_BONUS_DAYS,
     });
+
+    const isUpgrade = result.upgradeDetected;
+    const isDowngrade = result.downgradeDetected;
+
     if (result.shouldGrantPremium) {
       // Token refresh UX: the user's ID token still embeds the old claim set
       // until expiry (up to 1h) or a forced refresh via `user.getIdToken(true)`.
       // The mobile client should call that on next launch / paywall success.
       try {
-        await setPremiumClaim(userId, true);
+        await setPremiumClaim(userId, true, newTier);
       } catch (claimError) {
         console.error(
-          `[GooglePlay Webhook] setCustomUserClaims(grant) failed for ${userId}:`,
+          `[GooglePlay Webhook] setCustomUserClaims(grant tier=${newTier}) failed for ${userId}:`,
           getErrorMessage(claimError),
+        );
+      }
+      if (isUpgrade) {
+        console.info(
+          `[GooglePlay Webhook] Upgrade entitlement granted: uid=${userId} fromTier=${upgradeFromTier} toTier=${newTier}.`,
+        );
+      } else if (isDowngrade) {
+        console.info(
+          `[GooglePlay Webhook] Downgrade entitlement applied: uid=${userId} fromTier=${upgradeFromTier} toTier=${newTier} remainingDays=${result.remainingDays}.`,
         );
       }
     } else if (result.shouldRevokePremium) {
       try {
+        // Revoke both isPremium and tier — pass undefined tier so setPremiumClaim
+        // drops the tier key alongside isPremium.
         await setPremiumClaim(userId, false);
       } catch (claimError) {
         console.error(
           `[GooglePlay Webhook] setCustomUserClaims(revoke) failed for ${userId}:`,
           getErrorMessage(claimError),
+        );
+      }
+      if (isDowngrade) {
+        console.info(
+          `[GooglePlay Webhook] Downgrade cancellation finalised: uid=${userId} fromTier=${upgradeFromTier} toTier=${newTier}.`,
         );
       }
     }
@@ -481,6 +521,12 @@ interface EntitlementParams {
   newTier: SubscriptionTier;
   /** The tier the user held before this event, or FREE if first purchase. */
   upgradeFromTier: SubscriptionTier;
+  /**
+   * Loyalty bonus days to credit on top of the verified Google Play expiry
+   * when the incoming subscription is a tier upgrade. 0 (default) means no
+   * bonus.
+   */
+  bonusDays?: number;
 }
 
 async function applySubscriptionEntitlement(
@@ -502,6 +548,7 @@ async function applySubscriptionEntitlement(
     autoRenewing,
     newTier,
     upgradeFromTier,
+    bonusDays = 0,
   } = params;
   const userRef = adminDb.collection("users").doc(userId);
   const hasFutureExpiry =
@@ -509,6 +556,18 @@ async function applySubscriptionEntitlement(
 
   const upgradeDetected = upgradeFromTier > 0 && newTier > upgradeFromTier;
   const downgradeDetected = upgradeFromTier > 0 && newTier < upgradeFromTier;
+
+  // Loyalty bonus on tier upgrade: extend the verified Google Play expiry by
+  // UPGRADE_BONUS_DAYS. Only applied when the user genuinely moves to a higher
+  // tier (not on same-tier renewals or first-time purchases where there is no
+  // previous entitlement to reward).
+  const upgradeBonusMs = upgradeDetected && bonusDays > 0 ? bonusDays * 24 * 60 * 60 * 1000 : 0;
+  const finalExpiryMillis =
+    expiryMillis != null && upgradeBonusMs > 0 ? expiryMillis + upgradeBonusMs : expiryMillis;
+  const finalExpiryTime =
+    finalExpiryMillis != null && Number.isFinite(finalExpiryMillis)
+      ? Timestamp.fromMillis(finalExpiryMillis)
+      : expiryTime;
 
   // Compute remaining days for downgrade credit.
   let remainingDays = 0;
@@ -534,6 +593,11 @@ async function applySubscriptionEntitlement(
     console.info(
       `[GooglePlay Webhook] Upgrade detected: uid=${userId} prevTier=${upgradeFromTier} newTier=${newTier}.`,
     );
+    if (upgradeBonusMs > 0 && finalExpiryMillis != null) {
+      console.info(
+        `[GooglePlay Webhook] Upgrade bonus applied: uid=${userId} bonusDays=${bonusDays} verifiedExpiry=${new Date(expiryMillis!).toISOString()} finalExpiry=${new Date(finalExpiryMillis).toISOString()}.`,
+      );
+    }
   }
 
   const baseUpdate = {
@@ -556,7 +620,7 @@ async function applySubscriptionEntitlement(
       entitlementUpdate = {
         ...baseUpdate,
         isPremium: true,
-        premiumExpiry: expiryTime,
+        premiumExpiry: finalExpiryTime,
         activeSubscriptionId: paymentDocId,
         cancelAtPeriodEnd: !autoRenewing,
         subscriptionInGracePeriod: false,
@@ -571,14 +635,14 @@ async function applySubscriptionEntitlement(
         entitlementUpdate = {
           ...baseUpdate,
           isPremium: true,
-          premiumExpiry: expiryTime,
+          premiumExpiry: finalExpiryTime,
           activeSubscriptionId: paymentDocId,
           cancelAtPeriodEnd: true,
           subscriptionInGracePeriod: false,
         };
         shouldGrantPremium = true;
       } else {
-        entitlementUpdate = revokedEntitlement(baseUpdate);
+        entitlementUpdate = revokedEntitlement(baseUpdate, newTier);
         shouldRevokePremium = true;
       }
       break;
@@ -590,7 +654,7 @@ async function applySubscriptionEntitlement(
       entitlementUpdate = {
         ...baseUpdate,
         isPremium: true,
-        premiumExpiry: expiryTime,
+        premiumExpiry: finalExpiryTime,
         activeSubscriptionId: paymentDocId,
         cancelAtPeriodEnd: !autoRenewing,
         subscriptionInGracePeriod: true,
@@ -601,7 +665,7 @@ async function applySubscriptionEntitlement(
 
     case 12: // revoked: remove access immediately and flag refund review
       entitlementUpdate = {
-        ...revokedEntitlement(baseUpdate),
+        ...revokedEntitlement(baseUpdate, SubscriptionTier.FREE),
         refundReviewRequired: true,
         refundFlaggedAt: FieldValue.serverTimestamp(),
       };
@@ -609,14 +673,21 @@ async function applySubscriptionEntitlement(
       break;
 
     case 13: // expired
-      entitlementUpdate = revokedEntitlement(baseUpdate);
+      entitlementUpdate = revokedEntitlement(baseUpdate, SubscriptionTier.FREE);
       shouldRevokePremium = true;
       break;
 
     default:
       // Other RTDN events are recorded in payments but do not independently
       // change entitlement; a later lifecycle event remains authoritative.
-      return { shouldGrantPremium, shouldRevokePremium, committed: false };
+      return {
+        shouldGrantPremium,
+        shouldRevokePremium,
+        committed: false,
+        upgradeDetected: false,
+        downgradeDetected: false,
+        remainingDays: 0,
+      };
   }
 
   let committed = false;
@@ -659,10 +730,20 @@ async function applySubscriptionEntitlement(
     committed = true;
   });
 
-  return { shouldGrantPremium, shouldRevokePremium, committed };
+  return {
+    shouldGrantPremium,
+    shouldRevokePremium,
+    committed,
+    upgradeDetected,
+    downgradeDetected,
+    remainingDays,
+  };
 }
 
-function revokedEntitlement(baseUpdate: Record<string, unknown>) {
+function revokedEntitlement(
+  baseUpdate: Record<string, unknown>,
+  newTier: SubscriptionTier = SubscriptionTier.FREE,
+) {
   return {
     ...baseUpdate,
     isPremium: false,
@@ -671,6 +752,7 @@ function revokedEntitlement(baseUpdate: Record<string, unknown>) {
     cancelAtPeriodEnd: false,
     subscriptionInGracePeriod: false,
     subscriptionWarning: null,
+    subscriptionTier: newTier,
   };
 }
 
@@ -753,12 +835,12 @@ async function handleOneTimeProductNotification(
   });
 
   // If the one-time purchase was a lifetime product, set the premium claim
-  // for the user. The user document write happens inside the transaction
+  // with the lifetime tier. The user document write happens inside the transaction
   // above; this mirrors the same intent into the JWT so the next
   // authenticated request gets the fast-path rule check.
   if (userId && isLifetimeProduct(productId)) {
     try {
-      await setPremiumClaim(userId, true);
+      await setPremiumClaim(userId, true, SubscriptionTier.LIFETIME_VIP);
     } catch (claimError) {
       console.error(
         `[GooglePlay Webhook] setCustomUserClaims(lifetime grant) failed for ${userId}:`,
@@ -1001,6 +1083,7 @@ async function revokeOneTimeEntitlement(
         isLifetime: false,
         premiumExpiry: null,
         activeSubscriptionId: null,
+        subscriptionTier: SubscriptionTier.FREE,
         refundReviewRequired: true,
         refundFlaggedAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),

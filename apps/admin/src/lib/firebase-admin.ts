@@ -67,6 +67,14 @@ export { initializeApp, getApps, cert };
  *       .then(() => { console.log('done'); process.exit(0); });
  *   "
  *
+ * Tier (subscription level) can be set alongside isPremium:
+ *   node -e "
+ *     const a = require('firebase-admin');
+ *     a.initializeApp();
+ *     a.auth().setCustomUserClaims('<uid>', { isPremium: true, tier: 2 })
+ *       .then(() => { console.log('done'); process.exit(0); });
+ *   "
+ *
  * The `isAdmin()` rule helper accepts BOTH the custom claim AND the
  * `admins/{uid}` document — so a partial migration (some staff on claim,
  * others on the collection) is safe. The `setAdminClaim` helper in
