@@ -415,7 +415,7 @@ async function handleSubscriptionNotification(
       orderId: paymentDocId,
       purchaseTime: FieldValue.serverTimestamp(),
       amount: 0,
-      currency: "VND",
+      currency: null,
       createdAt: FieldValue.serverTimestamp(),
     });
   }
