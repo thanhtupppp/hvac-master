@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/refrigerant_model.dart';
@@ -16,11 +17,6 @@ class PTCalculatorScreen extends StatefulWidget {
 
 class _PTCalculatorScreenState extends State<PTCalculatorScreen> {
   final PTCalculatorController _controller = PTCalculatorController();
-
-  @override
-  void initState() {
-    super.initState();
-  }
 
   @override
   void dispose() {
@@ -43,9 +39,9 @@ class _PTCalculatorScreenState extends State<PTCalculatorScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Thước kéo tra môi chất Lạnh',
-          style: TextStyle(
+        title: Text(
+          'pt.title'.tr(),
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -199,9 +195,9 @@ class _RightPanel extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Đọng sương',
-                      style: TextStyle(color: Colors.white, fontSize: 13),
+                    Text(
+                      'pt.dewPoint'.tr(),
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
                     ),
                     Switch(
                       value: data.isDew,
@@ -216,9 +212,9 @@ class _RightPanel extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Tuyệt đối',
-                      style: TextStyle(color: Colors.white, fontSize: 13),
+                    Text(
+                      'pt.absolute'.tr(),
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
                     ),
                     Switch(
                       value: !data.isGauge,
@@ -249,22 +245,22 @@ class _RightPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildDetailRow('Nhóm an toàn', data.safetyGroup),
+                _buildDetailRow('pt.safetyGroup'.tr(), data.safetyGroup),
                 const SizedBox(height: 8),
                 _buildDetailRow(data.gwpLabel, data.gwpValue),
                 const SizedBox(height: 8),
                 _buildDetailRow('ODP', data.odpValue),
                 const SizedBox(height: 8),
-                _buildDetailRow('Nhiệt độ tới hạn', data.criticalTempText),
+                _buildDetailRow('pt.criticalTemp'.tr(), data.criticalTempText),
                 const SizedBox(height: 8),
-                _buildDetailRow('Điểm sôi (0 bar (g))', data.boilingPointText),
+                _buildDetailRow('pt.boilingPoint'.tr(), data.boilingPointText),
                 const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Màu',
-                      style: TextStyle(
+                    Text(
+                      'pt.color'.tr(),
+                      style: const TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12,
                       ),
