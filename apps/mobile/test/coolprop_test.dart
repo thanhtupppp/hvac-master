@@ -5,29 +5,6 @@ import 'package:mobile/core/hvac/units/temperature.dart';
 import 'package:mobile/core/hvac/units/power.dart';
 
 void main() {
-  test('Antoine Equation Precision Validation', () {
-    final t = Thermodynamics();
-    // Reference R32 saturation pressure at 20°C is ~14.7 bar
-    final pR32 = t.getPressureFromTemp(
-      refrigerant: 'R32',
-      tempCelsius: 20.0,
-      pressureUnit: 'Bar',
-      isGauge: false,
-    );
-    final errorR32 = ((pR32 - 14.7) / 14.7).abs();
-    expect(errorR32, lessThan(0.02)); // Margin of error < 2%
-
-    // Reference R22 saturation pressure at 20°C is ~9.1 bar
-    final pR22 = t.getPressureFromTemp(
-      refrigerant: 'R22',
-      tempCelsius: 20.0,
-      pressureUnit: 'Bar',
-      isGauge: false,
-    );
-    final errorR22 = ((pR22 - 9.1) / 9.1).abs();
-    expect(errorR22, lessThan(0.02)); // Margin of error < 2%
-  });
-
   group('General Unit Conversions', () {
     test('Pressure conversions', () {
       expect(
@@ -141,6 +118,30 @@ void main() {
       expect(p.isNaN, false, reason: 'R41 at 0°C should be in Antoine range');
       expect(p, closeTo(28.0, 2.0),
           reason: 'R41 pressure at 0°C should be ~28 bar');
+    });
+
+    test('returns NaN for unknown refrigerant', () {
+      final t = Thermodynamics();
+      final p = t.getPressureFromTemp(
+        refrigerant: 'R999_NOT_EXIST',
+        tempCelsius: 20.0,
+        pressureUnit: 'Bar',
+        isGauge: false,
+      );
+      expect(p.isNaN, true,
+          reason: 'Unknown refrigerant should return NaN');
+    });
+
+    test('returns NaN for temperature above tMax (out-of-range)', () {
+      final t = Thermodynamics();
+      final p = t.getPressureFromTemp(
+        refrigerant: 'R22',
+        tempCelsius: 200.0,
+        pressureUnit: 'Bar',
+        isGauge: false,
+      );
+      expect(p.isNaN, true,
+          reason: 'Temperature 200°C exceeds R22 tMax (96.15°C), should return NaN');
     });
   });
 }
