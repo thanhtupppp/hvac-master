@@ -1,0 +1,6 @@
+name = "old-term-ee7e"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "./build/web"
+not_found_handling = "single-page-application"

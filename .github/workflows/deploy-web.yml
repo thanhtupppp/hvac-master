@@ -1,4 +1,4 @@
-name: Deploy 1Fix Web PWA to Cloudflare Pages
+name: Deploy 1Fix Web PWA to Cloudflare
 
 on:
   push:
@@ -31,9 +31,11 @@ jobs:
       - name: Build Flutter Web (Release)
         run: flutter build web --release --no-wasm-dry-run
 
-      - name: Deploy to Cloudflare Pages (1fix.io.vn)
+      - name: Deploy to Cloudflare Workers (1fix.io.vn)
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy build/web --project-name=hvac-pro-web
+          workingDirectory: apps/mobile
+          wranglerVersion: "4"
+          command: deploy
