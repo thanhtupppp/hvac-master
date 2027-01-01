@@ -2,8 +2,8 @@
   "name": "admin",
   "version": "0.1.0",
   "private": true,
-  "engines": {
-    "node": "22.x"
+  "overrides": {
+    "jose": "^5.9.6"
   },
   "scripts": {
     "dev": "next dev",
