@@ -164,8 +164,8 @@ export default function UsersPage() {
       </div>
 
       {/* Table */}
-      <Card className="mt-4">
-        <CardContent className="p-0">
+      <Card className="mt-4 overflow-hidden">
+        <CardContent className="p-0 overflow-x-auto">
           {error ? (
             <div className="p-8 text-center text-red-500">{error}</div>
           ) : (
