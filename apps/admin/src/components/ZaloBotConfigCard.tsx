@@ -16,6 +16,7 @@ import {
   Loader2,
   ChevronDown,
   ChevronUp,
+  Search,
 } from "lucide-react";
 
 export default function ZaloBotConfigCard() {
@@ -23,6 +24,7 @@ export default function ZaloBotConfigCard() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [detecting, setDetecting] = useState(false);
 
   const [enabled, setEnabled] = useState(false);
   const [botToken, setBotToken] = useState("");
@@ -107,6 +109,62 @@ export default function ZaloBotConfigCard() {
       });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDetectChatId = async () => {
+    setDetecting(true);
+    setFeedback(null);
+    try {
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) throw new Error("Vui lòng đăng nhập lại.");
+
+      const res = await fetch("/api/zalo-bot-config", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          botToken: botToken.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Không dò được Chat ID.");
+
+      const detectedIds: string = data.chatIds || "";
+      if (detectedIds) {
+        const merged = Array.from(
+          new Set(
+            `${chatIds},${detectedIds}`
+              .split(/[,\n;\s]+/)
+              .map((s) => s.trim())
+              .filter(Boolean),
+          ),
+        ).join(", ");
+        setChatIds(merged);
+      }
+
+      const names = Array.isArray(data.chats)
+        ? data.chats
+            .map((c: { id: string; name?: string }) =>
+              c.name ? `${c.name} (${c.id})` : c.id,
+            )
+            .join(", ")
+        : detectedIds;
+
+      setFeedback({
+        type: "success",
+        text: `Đã dò thấy Chat ID: ${names}. Hãy bấm "Gửi tin nhắn thử" và "Lưu cấu hình"!`,
+      });
+    } catch (error: unknown) {
+      setFeedback({
+        type: "error",
+        text:
+          error instanceof Error ? error.message : "Không thể dò Chat ID.",
+      });
+    } finally {
+      setDetecting(false);
     }
   };
 
@@ -241,13 +299,30 @@ export default function ZaloBotConfigCard() {
                   <Label htmlFor="zaloChatIds">
                     Chat ID nhận thông báo (nhiều ID cách nhau bằng dấu phẩy)
                   </Label>
-                  <Input
-                    id="zaloChatIds"
-                    value={chatIds}
-                    onChange={(e) => setChatIds(e.target.value)}
-                    placeholder="VD: 1234567890abcdef"
-                    className="bg-[#181A20] border-border"
-                  />
+                  <div className="flex gap-2">
+                    <Input
+                      id="zaloChatIds"
+                      value={chatIds}
+                      onChange={(e) => setChatIds(e.target.value)}
+                      placeholder="VD: 1234567890abcdef"
+                      className="bg-[#181A20] border-border"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleDetectChatId}
+                      disabled={detecting || saving || testing}
+                      className="shrink-0 border-primary/40 text-[#38BDF8] hover:bg-primary/15"
+                      title="Nhắn 1 tin bất kỳ cho Bot trên Zalo rồi bấm nút này"
+                    >
+                      {detecting ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Search className="h-4 w-4" />
+                      )}
+                      <span>{detecting ? "Đang dò..." : "Tự dò"}</span>
+                    </Button>
+                  </div>
                 </div>
               </div>
 

@@ -167,3 +167,95 @@ export async function PUT(req: Request) {
     );
   }
 }
+
+/**
+ * PATCH /api/zalo-bot-config — Auto-detect Chat ID(s) via Zalo Bot Platform POST /getUpdates.
+ */
+export async function PATCH(req: Request) {
+  try {
+    try {
+      await requireAdmin(req);
+    } catch (authError: unknown) {
+      const err = authError as { message?: string; status?: number };
+      return NextResponse.json(
+        { error: err.message || "Unauthorized access." },
+        { status: err.status || 401 },
+      );
+    }
+
+    const body = (await req.json().catch(() => ({}))) as { botToken?: string };
+    const existing = await getZaloBotConfig();
+    const tokenToUse = body.botToken?.trim() || existing.botToken;
+
+    if (!tokenToUse) {
+      return NextResponse.json(
+        { error: "Vui lòng nhập Bot Token trước khi dò Chat ID." },
+        { status: 400 },
+      );
+    }
+
+    const endpoint = `https://bot-api.zapps.me/bot${encodeURIComponent(tokenToUse)}/getUpdates`;
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ timeout: "3" }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data?.ok === false) {
+      return NextResponse.json(
+        {
+          error:
+            data?.description ||
+            data?.message ||
+            `Zalo Bot API trả về HTTP ${res.status}`,
+        },
+        { status: 400 },
+      );
+    }
+
+    // Zalo Bot getUpdates can return a single object in `result` or an array
+    const found = new Map<string, string>();
+    const items = Array.isArray(data?.result)
+      ? data.result
+      : data?.result
+        ? [data.result]
+        : [];
+
+    for (const item of items) {
+      const msg = item?.message ?? item;
+      const chatId = msg?.chat?.id ?? msg?.from?.id;
+      const displayName =
+        msg?.from?.display_name ?? msg?.from?.name ?? msg?.chat?.title ?? "";
+      if (chatId) {
+        found.set(String(chatId), String(displayName));
+      }
+    }
+
+    if (found.size === 0) {
+      return NextResponse.json(
+        {
+          error:
+            "Chưa thấy tin nhắn mới nào gửi tới Bot. Hãy mở Zalo nhắn cho Bot 1 tin (VD: hi) rồi bấm Tự dò lại ngay nhé!",
+        },
+        { status: 404 },
+      );
+    }
+
+    const chats = Array.from(found.entries()).map(([id, name]) => ({
+      id,
+      name,
+    }));
+
+    return NextResponse.json({
+      chats,
+      chatIds: chats.map((c) => c.id).join(", "),
+    });
+  } catch (error) {
+    console.error("PATCH /api/zalo-bot-config error:", error);
+    return NextResponse.json(
+      { error: "Không thể gọi Zalo Bot getUpdates." },
+      { status: 500 },
+    );
+  }
+}
