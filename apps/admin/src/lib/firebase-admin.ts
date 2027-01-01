@@ -21,7 +21,17 @@ let appOptions: AppOptions = {};
 
 if (serviceAccountKey) {
   try {
-    const serviceAccount = JSON.parse(serviceAccountKey);
+    const raw = serviceAccountKey.trim();
+    const jsonText = raw.startsWith("{")
+      ? raw
+      : Buffer.from(raw, "base64").toString("utf-8");
+    const serviceAccount = JSON.parse(jsonText);
+    if (typeof serviceAccount.private_key === "string") {
+      serviceAccount.private_key = serviceAccount.private_key.replace(
+        /\\n/g,
+        "\n",
+      );
+    }
     appOptions = {
       credential: cert(serviceAccount),
       projectId: serviceAccount.project_id,
