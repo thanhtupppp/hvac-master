@@ -10,6 +10,7 @@ import '../../core/widgets/brand_widgets.dart';
 import '../../models/plan.dart';
 import '../../providers/user_provider.dart';
 import '../../services/plans_service.dart';
+import '../../services/zalo_notify_service.dart';
 
 class PaywallScreen extends ConsumerStatefulWidget {
   const PaywallScreen({super.key});
@@ -22,6 +23,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   final PlansService _plansService = PlansService();
 
   bool _isLoading = true;
+  bool _isNotifyingVip = false;
+  bool _vipNotified = false;
   List<Plan> _plans = [];
   Plan? _selectedPlan;
   PaymentConfig _paymentConfig = const PaymentConfig();
@@ -96,6 +99,43 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         SnackBar(
           content: Text('Đã sao chép $label'),
           duration: const Duration(seconds: 2),
+        ),
+      );
+  }
+
+  Future<void> _notifyTransferCompleted(Plan plan) async {
+    if (_isNotifyingVip) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || user.isAnonymous) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Vui lòng đăng nhập tài khoản trước khi báo nâng cấp VIP.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isNotifyingVip = true);
+    final ok = await ZaloNotifyService.notifyVipRequest(
+      planName: plan.name,
+      amountVnd: plan.priceVND,
+      transferContent: _buildTransferContent(plan),
+    );
+    if (!mounted) return;
+    setState(() {
+      _isNotifyingVip = false;
+      if (ok) _vipNotified = true;
+    });
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            ok
+                ? 'Đã gửi thông báo nâng cấp VIP tới Admin! Tài khoản sẽ được kích hoạt sớm.'
+                : 'Không thể gửi thông báo lúc này. Bạn có thể gửi biên lai trực tiếp qua Zalo.',
+          ),
         ),
       );
   }
@@ -511,12 +551,31 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               ),
             ),
           ],
+          const SizedBox(height: 18),
+          PrimaryButton(
+            label: _vipNotified
+                ? 'Đã gửi yêu cầu nâng cấp VIP'
+                : 'Tôi đã chuyển khoản — Báo Admin duyệt VIP',
+            isLoading: _isNotifyingVip,
+            trailingIcon: _vipNotified
+                ? Icons.check_circle_rounded
+                : Icons.notifications_active_rounded,
+            onPressed: _vipNotified
+                ? null
+                : () => _notifyTransferCompleted(plan),
+          ),
           if (_paymentConfig.hasZalo) ...[
-            const SizedBox(height: 18),
-            PrimaryButton(
-              label: 'Gửi biên lai xác nhận qua Zalo',
-              trailingIcon: Icons.open_in_new_rounded,
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
               onPressed: _openZalo,
+              icon: const Icon(Icons.open_in_new_rounded, size: 18),
+              label: const Text('Gửi ảnh biên lai qua Zalo'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryOnDark,
+                side: const BorderSide(color: AppColors.elevated),
+                minimumSize: const Size(double.infinity, 48),
+                shape: const StadiumBorder(),
+              ),
             ),
           ],
         ],

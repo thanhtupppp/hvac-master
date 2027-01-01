@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/user_model.dart';
 import '../services/api_service.dart';
+import '../services/zalo_notify_service.dart';
 
 /// Reactive stream of the current FirebaseAuth user (including link/profile updates).
 final authUserProvider = StreamProvider<User?>((ref) {
@@ -49,6 +50,9 @@ final userProfileProvider = StreamProvider<UserModel?>((ref) {
 
           try {
             await docRef.set(initialData);
+            if (!user.isAnonymous) {
+              unawaited(ZaloNotifyService.notifyNewUser());
+            }
           } catch (e) {
             // If fail (e.g. offline), add a temporary model to stream
           }

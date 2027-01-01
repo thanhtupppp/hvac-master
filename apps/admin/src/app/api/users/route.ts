@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/firebase-admin";
 import { adminDb } from "@/lib/firebase-admin";
 import { setPremiumClaim } from "@/lib/custom-claims";
+import { getZaloBotConfig, sendZaloBotMessage } from "@/lib/zalo-bot";
 import { z } from "zod";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 
@@ -266,6 +267,39 @@ export async function PATCH(req: Request) {
         });
       }
     });
+
+    // Notify Zalo Bot when Admin grants VIP (non-blocking)
+    if (update.isPremium === true) {
+      getZaloBotConfig()
+        .then(async (zaloCfg) => {
+          if (!zaloCfg.enabled || !zaloCfg.notifyVipGranted) return;
+          const userSnap = await adminDb.collection("users").doc(uid).get();
+          const u = userSnap.data() || {};
+          const expiryDate: Date | null =
+            update.premiumExpiry?.toDate?.() ?? null;
+          const expiryText = expiryDate
+            ? expiryDate.toLocaleDateString("vi-VN", {
+                timeZone: "Asia/Ho_Chi_Minh",
+              })
+            : "Không giới hạn";
+          const durationLabel =
+            premiumDays === 3650
+              ? "Trọn đời (10 năm)"
+              : premiumDays
+                ? `${premiumDays} ngày`
+                : "Tùy chỉnh";
+          await sendZaloBotMessage({
+            text: [
+              "👑 ĐÃ KÍCH HOẠT VIP THÀNH CÔNG — 1FIX",
+              `👤 Khách: ${u.displayName || "—"}`,
+              `📧 Email: ${u.email || uid}`,
+              `⏳ Thời hạn: ${durationLabel}`,
+              `📅 Hết hạn: ${expiryText}`,
+            ].join("\n"),
+          });
+        })
+        .catch((err) => console.warn("[API/Users] Zalo notify error:", err));
+    }
 
     return NextResponse.json({ success: true, uid, update });
   } catch (error) {
