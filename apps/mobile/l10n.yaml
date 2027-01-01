@@ -1,6 +1,0 @@
-arb-dir: assets/translations
-template-arb-file: vi-VN.json
-output-localization-file: app_localizations.dart
-output-class: AppLocalizations
-output-dir: lib/l10n/gen
-nullable-getter: false

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/firebase-admin";
+import { adminDb } from "@/lib/firebase-admin";
 import type {
   RevenueCatSubscriber,
   RevenueCatAnalytics,
@@ -7,6 +8,41 @@ import type {
 
 const REVENUECAT_API_KEY = process.env.REVENUECAT_API_KEY;
 const REVENUECAT_APP_ID = process.env.REVENUECAT_APP_ID; // optional — if not set, returns data for all apps
+
+/// Cache product prices for 1 hour to avoid repeated Firestore reads.
+let productPriceCache: Record<string, number> | null = null;
+let productPriceCacheTime = 0;
+const PRODUCT_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+
+async function getProductPrices(): Promise<Record<string, number>> {
+  const now = Date.now();
+  if (productPriceCache && now - productPriceCacheTime < PRODUCT_CACHE_TTL_MS) {
+    return productPriceCache;
+  }
+
+  try {
+    const snapshot = await adminDb
+      .collection("subscription_plans")
+      .where("active", "==", true)
+      .get();
+
+    const prices: Record<string, number> = {};
+    for (const doc of snapshot.docs) {
+      const data = doc.data();
+      // Price is stored in cents (e.g., 99000 for 990 VND)
+      if (data.priceCents && data.productId) {
+        prices[data.productId] = data.priceCents;
+      }
+    }
+
+    productPriceCache = prices;
+    productPriceCacheTime = now;
+    return prices;
+  } catch (err) {
+    console.error("[Analytics] Failed to fetch product prices:", err);
+    return productPriceCache || {};
+  }
+}
 
 /**
  * GET /api/analytics/revenuecat
@@ -63,6 +99,8 @@ async function fetchRevenueCatAnalytics(
   apiKey: string,
   appId?: string,
 ): Promise<Omit<RevenueCatAnalytics, "generatedAt">> {
+  // Fetch real product prices from Firestore
+  const productPrices = await getProductPrices();
   // RevenueCat's /subscribers endpoint returns all active subscribers with entitlements.
   // We paginate through them to compute real-time stats.
   // For large apps (>10k subscribers) this should be replaced with RevenueCat's
@@ -147,10 +185,9 @@ async function fetchRevenueCatAnalytics(
         activeEntitlements++;
         if (isTrial) trialCount++;
 
-        // Estimate MRR: assume monthly price of 99,000 VND for VIP.
-        // In production, fetch product prices from RevenueCat /products endpoint.
-        // Here we use a heuristic: annual subs = ARR/12 for display only.
-        totalMrrCents += 99000; // placeholder — replace with real price from /products
+        // Use real price from Firestore subscription_plans
+        const price = productPrices[pid] || 0;
+        totalMrrCents += price;
       }
 
       if (isCancelled && !isGrace) cancelledCount++;
@@ -161,7 +198,10 @@ async function fetchRevenueCatAnalytics(
       if (!productRevenue[pid])
         productRevenue[pid] = { count: 0, revenueCents: 0 };
       productRevenue[pid].count++;
-      if (isActive) productRevenue[pid].revenueCents += 99000;
+      if (isActive) {
+        const price = productPrices[pid] || 0;
+        productRevenue[pid].revenueCents += price;
+      }
     }
   }
 

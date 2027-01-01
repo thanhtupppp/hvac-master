@@ -60,6 +60,10 @@ class FcmService {
   /// Initialize FCM: request permission (iOS), fetch the device token,
   /// and subscribe to refresh events. Safe to call multiple times.
   Future<void> init() async {
+    if (kIsWeb) {
+      _initialized = true;
+      return;
+    }
     if (_initialized) return;
 
     final messaging = FirebaseMessaging.instance;

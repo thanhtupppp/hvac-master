@@ -59,7 +59,7 @@ class RevenueCatService {
 
   /// Initialize the RevenueCat SDK. Call once at app startup, after Firebase.
   Future<void> initialize() async {
-    if (!kUseRevenueCat || _initialized) return;
+    if (kIsWeb || !kUseRevenueCat || _initialized) return;
 
     final apiKey = _apiKey;
 

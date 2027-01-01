@@ -67,6 +67,37 @@ class Article {
     );
   }
 
+  factory Article.fromJson(Map<String, dynamic> data) {
+    DateTime? parseIso(dynamic raw) {
+      if (raw is String && raw.isNotEmpty) {
+        return DateTime.tryParse(raw);
+      }
+      return null;
+    }
+
+    final rawTranslations = data['translations'];
+    return Article(
+      id: data['id'] as String? ?? '',
+      titleVi: data['title_vi'] as String? ?? '',
+      causesVi:
+          data['causes_vi'] as String? ?? data['content_vi'] as String? ?? '',
+      stepsVi: data['steps_vi'] as String? ?? '',
+      notesVi: data['notes_vi'] as String? ?? '',
+      imageUrl: data['imageUrl'] as String?,
+      pdfUrl: data['pdfUrl'] as String?,
+      videoUrl: data['videoUrl'] as String?,
+      category: data['category'] as String? ?? '',
+      brand: data['brand'] as String? ?? '',
+      isPremium: data['isPremium'] as bool? ?? false,
+      viewCount: (data['viewCount'] as num?)?.toInt() ?? 0,
+      translations: rawTranslations is Map
+          ? Map<String, dynamic>.from(rawTranslations)
+          : const {},
+      createdAt: parseIso(data['createdAt']),
+      updatedAt: parseIso(data['updatedAt']),
+    );
+  }
+
   // Fallback preview text getter for backward compatibility
   String get contentVi =>
       causesVi.isNotEmpty ? causesVi : (stepsVi.isNotEmpty ? stepsVi : notesVi);

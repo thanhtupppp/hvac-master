@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -15,10 +16,20 @@ import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'core/theme/app_theme.dart';
 import 'core/routes/app_routes.dart';
+import 'core/widgets/app_lock_gate.dart';
 import 'l10n/locale_persistence.dart';
+
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+    ),
+  );
 
   await EasyLocalization.ensureInitialized();
 
@@ -125,6 +136,7 @@ class HvacApp extends ConsumerWidget {
     return Directionality(
       textDirection: isRtl ? ui.TextDirection.rtl : ui.TextDirection.ltr,
       child: MaterialApp(
+        navigatorKey: appNavigatorKey,
         title: 'app.title'.tr(),
         localizationsDelegates: [
           ...context.localizationDelegates,
@@ -134,10 +146,14 @@ class HvacApp extends ConsumerWidget {
         ],
         supportedLocales: context.supportedLocales,
         locale: locale,
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
-        themeMode: ThemeMode.system,
+        theme: AppTheme.dark,
+        darkTheme: AppTheme.dark,
+        themeMode: ThemeMode.dark,
         onGenerateRoute: AppRoutes.onGenerateRoute,
+        builder: (context, child) => AppLockGate(
+          navigatorKey: appNavigatorKey,
+          child: child ?? const SizedBox.shrink(),
+        ),
         home: StreamBuilder<User?>(
           stream: FirebaseAuth.instance.authStateChanges(),
           builder: (context, snapshot) {

@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     res.cookies.set("__AdminSession", idToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      sameSite: "strict",
       path: "/",
       maxAge: 60 * 60 * 24, // 24h
     });
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     res.cookies.set("__AdminSession", "", {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      sameSite: "strict",
       path: "/",
       maxAge: 0,
       expires: new Date(0),

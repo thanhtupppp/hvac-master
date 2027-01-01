@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/routes/app_routes.dart';
 import '../../l10n/locale_settings_screen.dart';
 import '../../providers/user_provider.dart';
 import '../../models/user_model.dart';
+import '../../services/auth_service.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -217,9 +216,51 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         data: (user) {
           if (user == null) {
             return Center(
-              child: Text(
-                'profile.pleaseLogin'.tr(),
-                style: const TextStyle(color: Colors.white),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 84,
+                      height: 84,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.primarySoft,
+                      ),
+                      child: const Icon(
+                        Icons.person_outline_rounded,
+                        color: AppColors.primary,
+                        size: 40,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'profile.pleaseLogin'.tr(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 56,
+                      child: ElevatedButton.icon(
+                        icon: const Icon(Icons.login_rounded, size: 20),
+                        label: Text('nav.login'.tr()),
+                        onPressed: () {
+                          Navigator.pushNamedAndRemoveUntil(
+                            context,
+                            AppRoutes.login,
+                            (route) => false,
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
               ),
             );
           }
@@ -655,12 +696,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           color: AppColors.textMuted,
                         ),
                         onTap: () async {
-                          const storage = FlutterSecureStorage();
-                          await FirebaseAuth.instance.signOut();
-                          // Clear biometric flag on logout for security
-                          await storage.delete(key: 'biometric_enabled');
+                          final container = ProviderScope.containerOf(context);
+                          await AuthService.signOutAll(container);
                           if (!context.mounted) return;
-                          Navigator.of(context).pop();
+                          Navigator.pushNamedAndRemoveUntil(
+                            context,
+                            AppRoutes.login,
+                            (route) => false,
+                          );
                         },
                       ),
                       const Divider(color: AppColors.divider, height: 1),

@@ -1,22 +1,65 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // Dark Purple Premium Palette
-  static const Color bgPrimary = Color(0xFF1A0A2E);
-  static const Color bgSecondary = Color(0xFF2D1B4E);
-  static const Color bgCard = Color(0xFF3A2260);
+  AppColors._();
 
-  static const Color accentPrimary = Color(0xFF7C3AED);
-  static const Color accentBright = Color(0xFF9B59F5);
-  static const Color accentVivid = Color(0xFFA855F7);
+  // --- HVAC Pro UI Design System Tokens ---
+  static const Color bg = Color(0xFF181A20);
+  static const Color surface = Color(0xFF1F222A);
+  static const Color elevated = Color(0xFF35383F);
 
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFC4B5D8);
-  static const Color textMuted = Color(0xFF7A6892);
+  /// Solid CTA / chip / FAB background (5.93:1 with white text).
+  static const Color primary = Color(0xFF0369A1); // Sky 700
+  static const Color onPrimary = Color(0xFFFFFFFF);
 
-  static const Color eventBlock = Color(0xFF6D28D9);
-  static const Color dotInactive = Color(0xFF4B3B6B);
-  static const Color divider = Color(0xFF3D2B5A);
+  /// Links, focused icons, and active tab labels on dark bg/surface (7.4–8.1:1).
+  static const Color primaryOnDark = Color(0xFF38BDF8); // Sky 400
+
+  /// 8% opacity of [primary] — update alongside [primary] if changed.
+  static const Color primarySoft = Color(0x140369A1);
+
+  static const Color text = Color(0xFFFFFFFF);
+  static const Color textSecondary = Color(0xFF9E9E9E);
+  static const Color hint = Color(0xFF8A8A8A); // ~4.6:1 on surface
+
+  static const Color success = Color(0xFF22C55E);
+  static const Color warning = Color(0xFFF59E0B);
+  static const Color error = Color(0xFFEF4444); // Borders & icons
+  static const Color errorText = Color(0xFFF87171); // ~5.7:1 small error text
+  static const Color info = Color(0xFF3B82F6);
+
+  static const Color catBlue = Color(0xFF3B82F6);
+  static const Color catOrange = Color(0xFFF97316);
+  static const Color catYellow = Color(0xFFFACC15);
+
+  /// Brand accent colors keyed by lowercase brand ID.
+  static const Map<String, Color> brandColors = {
+    'daikin': Color(0xFF0284C7),
+    'panasonic': Color(0xFF2563EB),
+    'toshiba': Color(0xFFDC2626),
+    'lg': Color(0xFFDB2777),
+    'electrolux': Color(0xFF0D9488),
+    'samsung': Color(0xFF3B82F6),
+  };
+
+  static Color brandColor(String id) =>
+      brandColors[id.toLowerCase()] ?? primary;
+
+  // --- Legacy Aliases (mapped to the new design system) ---
+  static const Color bgPrimary = bg;
+  static const Color bgSecondary = surface;
+  static const Color bgCard = surface;
+
+  static const Color accentPrimary = primary;
+  static const Color accentBright = primaryOnDark;
+  static const Color accentVivid = primary;
+
+  static const Color textPrimary = text;
+  static const Color textMuted = hint;
+
+  static const Color eventBlock = primary;
+  static const Color dotInactive = elevated;
+  static const Color divider = elevated;
 
   static const Map<int, Color> slate = {
     50: Color(0xFFF8FAFC),

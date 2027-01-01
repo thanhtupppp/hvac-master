@@ -38,7 +38,8 @@ import {
   Loader2,
 } from "lucide-react";
 import Image from "next/image";
-import { useCloudinaryUpload } from "@/hooks";
+import { useR2Upload } from "@/hooks";
+import { publishCatalogToCdn } from "@/lib/publish-catalog";
 
 interface TranslatedContent {
   title: string;
@@ -100,11 +101,10 @@ function EditorContent() {
   const [isSaving, setIsSaving] = useState(false);
 
   const { isUploading: isUploadingImage, uploadFile: uploadImage } =
-    useCloudinaryUpload();
-  const { isUploading: isUploadingPdf, uploadFile: uploadPdf } =
-    useCloudinaryUpload();
+    useR2Upload();
+  const { isUploading: isUploadingPdf, uploadFile: uploadPdf } = useR2Upload();
   const { isUploading: isUploadingVideo, uploadFile: uploadVideo } =
-    useCloudinaryUpload();
+    useR2Upload();
 
   // Textarea Refs for direct cursor insertion
   const causesRef = useRef<HTMLTextAreaElement>(null);
@@ -443,52 +443,52 @@ function EditorContent() {
     }
   };
 
-  // Cloudinary image upload handler
+  // Cloudflare R2 image upload handler
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setStatusText("Đang tải ảnh lên Cloudinary...");
+    setStatusText("Đang tải ảnh lên Cloudflare R2...");
     try {
       const url = await uploadImage(file, "image");
       setImageUrl(url);
       alert("Tải ảnh lên thành công!");
     } catch (err: any) {
-      alert("Lỗi khi tải ảnh lên Cloudinary: " + err.message);
+      alert("Lỗi khi tải ảnh lên Cloudflare R2: " + err.message);
     } finally {
       setStatusText("");
     }
   };
 
-  // Cloudinary PDF upload handler
+  // Cloudflare R2 PDF upload handler
   const handlePdfChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setStatusText("Đang tải PDF lên Cloudinary...");
+    setStatusText("Đang tải PDF lên Cloudflare R2...");
     try {
       const url = await uploadPdf(file, "pdf");
       setPdfUrl(url);
       alert("Tải tài liệu PDF thành công!");
     } catch (err: any) {
-      alert("Lỗi khi tải PDF lên Cloudinary: " + err.message);
+      alert("Lỗi khi tải PDF lên Cloudflare R2: " + err.message);
     } finally {
       setStatusText("");
     }
   };
 
-  // Cloudinary Video upload handler
+  // Cloudflare R2 Video upload handler
   const handleVideoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setStatusText("Đang tải video lên Cloudinary...");
+    setStatusText("Đang tải video lên Cloudflare R2...");
     try {
       const url = await uploadVideo(file, "video");
       setVideoUrl(url);
       alert("Tải video thành công!");
     } catch (err: any) {
-      alert("Lỗi khi tải video lên Cloudinary: " + err.message);
+      alert("Lỗi khi tải video lên Cloudflare R2: " + err.message);
     } finally {
       setStatusText("");
     }
@@ -592,7 +592,6 @@ function EditorContent() {
       if (articleId) {
         // Edit existing article
         await updateDoc(doc(db, "articles", articleId), articleData);
-        alert("Cập nhật bài viết thành công!");
       } else {
         // Create new article
         const newArticleData = {
@@ -601,8 +600,21 @@ function EditorContent() {
           createdAt: serverTimestamp(),
         };
         await addDoc(collection(db, "articles"), newArticleData);
-        alert("Tạo bài viết thành công!");
       }
+
+      // Auto-sync catalog.json to Cloudflare R2 (non-fatal if R2 is unavailable)
+      setStatusText("Đang đồng bộ catalog lên Cloudflare CDN...");
+      try {
+        await publishCatalogToCdn();
+      } catch (syncErr) {
+        console.warn("CDN catalog sync warning:", syncErr);
+      }
+
+      alert(
+        articleId
+          ? "Cập nhật bài viết thành công!"
+          : "Tạo bài viết thành công!"
+      );
 
       router.push("/articles");
     } catch (error: any) {

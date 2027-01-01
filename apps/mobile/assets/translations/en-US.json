@@ -1,12 +1,14 @@
 {
   "app": {
-    "title": "HVAC Pro"
+    "title": "1Fix"
   },
   "common": {
     "cancel": "Cancel",
     "save": "Save",
     "ok": "OK",
+    "clear": "Clear",
     "retry": "Retry",
+    "undo": "Undo",
     "loading": "Loading...",
     "back": "Back",
     "next": "Next",
@@ -57,7 +59,9 @@
     "quickActionBookmarks": "Saved",
     "searchTabTitle": "Error code lookup",
     "latestSection": "Latest error codes",
+    "latestArticles": "Latest error codes",
     "popularSection": "Most popular error codes",
+    "popularArticles": "Most popular error codes",
     "vipBadge": "VIP",
     "premiumBadge": "PREMIUM",
     "personalInfoCta": "Personal info & account >",
@@ -761,6 +765,7 @@
     "generic": "An error occurred",
     "networkError": "Network error",
     "retry": "Retry",
+    "undo": "Undo",
     "genericWithErr": "Error: {err}"
   },
   "fitting": {
@@ -815,7 +820,13 @@
   "history": {
     "title": "History",
     "empty": "You haven't viewed any error codes recently",
+    "emptyTitle": "You haven't viewed any guides recently",
     "clearAll": "Clear all",
+    "clearConfirmTitle": "Clear viewing history?",
+    "clearConfirmBody": "All recently viewed guides will be removed from history.",
+    "loadError": "Unable to load viewing history.",
+    "removed": "Removed from history",
+    "removeAction": "Remove from history",
     "errorWithErr": "Error: {err}"
   },
   "toolsScreen": {

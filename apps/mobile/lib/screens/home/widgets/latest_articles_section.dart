@@ -17,10 +17,10 @@ class LatestArticlesSection extends ConsumerWidget {
 
     return latestAsync.when(
       loading: () => const SizedBox(
-        height: 150,
+        height: 160,
         child: Center(
           child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(AppColors.accentPrimary),
+            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
           ),
         ),
       ),
@@ -32,23 +32,24 @@ class LatestArticlesSection extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 14),
               child: Text(
                 'home.latestArticles'.tr(),
                 style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+                  color: AppColors.text,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
             SizedBox(
-              height: 150,
-              child: ListView.builder(
+              height: 164,
+              child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 24),
                 itemCount: articles.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 16),
                 itemBuilder: (context, index) {
                   final article = articles[index];
                   return _buildLatestArticleCard(context, ref, article);
@@ -68,24 +69,12 @@ class LatestArticlesSection extends ConsumerWidget {
   ) {
     final hasImage = article.imageUrl != null && article.imageUrl!.isNotEmpty;
 
-    return Container(
-      width: 220,
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return SizedBox(
+      width: 240,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         child: Material(
-          color: Colors.transparent,
+          color: AppColors.surface,
           child: InkWell(
             onTap: () {
               ref
@@ -100,18 +89,16 @@ class LatestArticlesSection extends ConsumerWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                // Background: image or gradient placeholder
                 if (hasImage)
                   Image.network(
                     article.imageUrl!,
                     fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) =>
+                    errorBuilder: (_, _, _) =>
                         _buildPlaceholderBg(article.category),
                   )
                 else
                   _buildPlaceholderBg(article.category),
 
-                // Dark gradient overlay for text readability
                 Container(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -119,15 +106,14 @@ class LatestArticlesSection extends ConsumerWidget {
                       end: Alignment.bottomCenter,
                       colors: [
                         Colors.black.withValues(alpha: 0.15),
-                        Colors.black.withValues(alpha: 0.75),
+                        Colors.black.withValues(alpha: 0.8),
                       ],
                     ),
                   ),
                 ),
 
-                // Content on top
                 Padding(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -137,18 +123,14 @@ class LatestArticlesSection extends ConsumerWidget {
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
+                              horizontal: 10,
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.accentPrimary.withValues(
-                                alpha: 0.25,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
+                              color: AppColors.primary.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(999),
                               border: Border.all(
-                                color: AppColors.accentPrimary.withValues(
-                                  alpha: 0.4,
-                                ),
+                                color: AppColors.primary.withValues(alpha: 0.5),
                               ),
                             ),
                             child: Text(
@@ -156,26 +138,26 @@ class LatestArticlesSection extends ConsumerWidget {
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 10,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
                           if (article.isPremium)
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
+                                horizontal: 8,
+                                vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.amber[800],
-                                borderRadius: BorderRadius.circular(4),
+                                color: AppColors.warning,
+                                borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
                                 'home.vipBadge'.tr(),
                                 style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
@@ -186,9 +168,9 @@ class LatestArticlesSection extends ConsumerWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
+                          color: AppColors.text,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                           height: 1.3,
                         ),
                       ),
@@ -210,16 +192,16 @@ class LatestArticlesSection extends ConsumerWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.bgCard,
-            AppColors.accentPrimary.withValues(alpha: 0.4),
+            AppColors.surface,
+            AppColors.primary.withValues(alpha: 0.25),
           ],
         ),
       ),
       child: Center(
         child: Icon(
           getCategoryIcon(category),
-          color: Colors.white.withValues(alpha: 0.12),
-          size: 42,
+          color: Colors.white.withValues(alpha: 0.14),
+          size: 44,
         ),
       ),
     );

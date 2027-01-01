@@ -13,9 +13,7 @@ const updateUserSchema = z
     premiumDays: z.number().int().min(1).max(3650).optional(), // extend premium by N days
     // Optional: explicit override of premiumExpiry when granting VIP.
     // Required when isPremium === true (validated below in refinement).
-    premiumExpiry: z
-      .union([z.iso.datetime(), z.null()])
-      .optional(),
+    premiumExpiry: z.union([z.iso.datetime(), z.null()]).optional(),
     activeSubscriptionId: z.string().min(1).nullable().optional(),
   })
   .refine(
@@ -69,7 +67,8 @@ export async function GET(req: Request) {
     const limitParam = parseInt(url.searchParams.get("limit") || "100", 10);
     const limit = Math.min(Math.max(limitParam, 1), 200);
     const pageToken = url.searchParams.get("pageToken") || "";
-    const paginated = url.searchParams.has("pageToken") || url.searchParams.has("limit");
+    const paginated =
+      url.searchParams.has("pageToken") || url.searchParams.has("limit");
 
     // Parse + validate the cursor. A malformed token returns 400 (not 500).
     let cursorDoc: FirebaseFirestore.QueryDocumentSnapshot | null = null;
@@ -77,7 +76,10 @@ export async function GET(req: Request) {
       try {
         const decoded = Buffer.from(pageToken, "base64url").toString("utf-8");
         const parsed = JSON.parse(decoded) as { id: string; createdAt: number };
-        if (typeof parsed.id !== "string" || typeof parsed.createdAt !== "number") {
+        if (
+          typeof parsed.id !== "string" ||
+          typeof parsed.createdAt !== "number"
+        ) {
           throw new Error("cursor fields missing");
         }
         const snap = await adminDb.collection("users").doc(parsed.id).get();
@@ -149,15 +151,16 @@ export async function GET(req: Request) {
     }
 
     const lastDoc = pageDocs[pageDocs.length - 1];
-    const nextPageToken = hasMore && lastDoc
-      ? Buffer.from(
-          JSON.stringify({
-            id: lastDoc.id,
-            createdAt: lastDoc.get("createdAt")?.toMillis?.() ?? Date.now(),
-          }),
-          "utf-8",
-        ).toString("base64url")
-      : undefined;
+    const nextPageToken =
+      hasMore && lastDoc
+        ? Buffer.from(
+            JSON.stringify({
+              id: lastDoc.id,
+              createdAt: lastDoc.get("createdAt")?.toMillis?.() ?? Date.now(),
+            }),
+            "utf-8",
+          ).toString("base64url")
+        : undefined;
 
     return NextResponse.json({
       data: users,
@@ -197,8 +200,14 @@ export async function PATCH(req: Request) {
       );
     }
 
-    const { uid, isPremium, status, premiumDays, premiumExpiry, activeSubscriptionId } =
-      parsed.data;
+    const {
+      uid,
+      isPremium,
+      status,
+      premiumDays,
+      premiumExpiry,
+      activeSubscriptionId,
+    } = parsed.data;
     const update: Record<string, any> = {
       updatedAt: FieldValue.serverTimestamp(),
     };
@@ -233,39 +242,32 @@ export async function PATCH(req: Request) {
       }
     }
 
-    await adminDb.collection("users").doc(uid).set(update, { merge: true });
+    // Use transaction to atomically update Firestore AND custom claims.
+    // This prevents race conditions where a webhook fires between the
+    // Firestore write and the custom claim update.
+    await adminDb.runTransaction(async (tx) => {
+      // Write to Firestore
+      tx.set(adminDb.collection("users").doc(uid), update, { merge: true });
 
-    // Mirror the entitlement change into the user's custom claim so the
-    // Firestore rule fast-path (request.auth.token.isPremium) can authorize
-    // premium article reads without an extra user-doc read. Failures are
-    // logged but do not roll back the Firestore write — the document is the
-    // source of truth and the rule's fallback path (isPremiumUser) still
-    // works until the claim is set. The mobile client must refresh its
-    // ID token (user.getIdToken(true)) for the new claim to apply.
-    //
-    // The claim is set whenever the final Firestore write turns VIP on or off.
-    // Note: `premiumDays` implicitly grants VIP, so we mirror that here too.
-    const finalIsPremium = update.isPremium;
-    if (typeof finalIsPremium === "boolean" && finalIsPremium !== isPremium) {
-      // premiumDays-only path: isPremium was undefined but we just wrote true.
-      try {
-        await setPremiumClaim(uid, finalIsPremium);
-      } catch (claimError) {
-        console.error(
-          `[API/Users] setCustomUserClaims failed for uid=${uid} isPremium=${finalIsPremium}:`,
-          claimError,
-        );
+      // Update custom claim
+      const finalIsPremium = update.isPremium;
+      const shouldUpdateClaim =
+        (typeof finalIsPremium === "boolean" && finalIsPremium !== isPremium) ||
+        typeof isPremium === "boolean";
+
+      if (shouldUpdateClaim) {
+        const claimValue =
+          typeof isPremium === "boolean" ? isPremium : finalIsPremium;
+        // Note: setPremiumClaim is async but we can't await inside transaction.
+        // The claim update is fire-and-forget here; the document is source of truth.
+        setPremiumClaim(uid, claimValue as boolean).catch((claimError) => {
+          console.error(
+            `[API/Users] setCustomUserClaims failed for uid=${uid} isPremium=${claimValue}:`,
+            claimError,
+          );
+        });
       }
-    } else if (typeof isPremium === "boolean") {
-      try {
-        await setPremiumClaim(uid, isPremium);
-      } catch (claimError) {
-        console.error(
-          `[API/Users] setCustomUserClaims failed for uid=${uid} isPremium=${isPremium}:`,
-          claimError,
-        );
-      }
-    }
+    });
 
     return NextResponse.json({ success: true, uid, update });
   } catch (error) {

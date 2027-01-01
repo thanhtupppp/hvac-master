@@ -10,16 +10,22 @@ import '../../../providers/history_provider.dart';
 class PopularArticlesSection extends ConsumerWidget {
   const PopularArticlesSection({super.key});
 
+  static const _badgeColors = [
+    AppColors.catBlue,
+    AppColors.catOrange,
+    AppColors.catYellow,
+  ];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final popularAsync = ref.watch(popularArticlesProvider);
 
     return popularAsync.when(
       loading: () => const SizedBox(
-        height: 100,
+        height: 120,
         child: Center(
           child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(AppColors.accentPrimary),
+            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
           ),
         ),
       ),
@@ -31,13 +37,13 @@ class PopularArticlesSection extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 14),
               child: Text(
                 'home.popularArticles'.tr(),
                 style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+                  color: AppColors.text,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -46,7 +52,7 @@ class PopularArticlesSection extends ConsumerWidget {
               physics: const NeverScrollableScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 24),
               itemCount: articles.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              separatorBuilder: (_, _) => const SizedBox(height: 16),
               itemBuilder: (context, index) {
                 final article = articles[index];
                 return _buildPopularCard(context, ref, article, index + 1);
@@ -64,168 +70,151 @@ class PopularArticlesSection extends ConsumerWidget {
     Article article,
     int rank,
   ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            ref.read(historyProvider.notifier).addArticleToHistory(article.id);
-            Navigator.pushNamed(
-              context,
-              AppRoutes.guideDetail,
-              arguments: article,
-            );
-          },
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                // Rank number
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: rank <= 3
-                        ? AppColors.accentPrimary.withValues(alpha: 0.2)
-                        : Colors.white.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Center(
-                    child: Text(
-                      '$rank',
-                      style: TextStyle(
-                        color: rank <= 3
-                            ? AppColors.accentBright
-                            : AppColors.textMuted,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
+    final badgeColor = _badgeColors[(rank - 1) % _badgeColors.length];
+    final hasImage = article.imageUrl != null && article.imageUrl!.isNotEmpty;
+
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: () {
+          ref.read(historyProvider.notifier).addArticleToHistory(article.id);
+          Navigator.pushNamed(
+            context,
+            AppRoutes.guideDetail,
+            arguments: article,
+          );
+        },
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              // Left: 48x48 radius 14 thumbnail or category color icon box
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: hasImage
+                    ? Image.network(
+                        article.imageUrl!,
+                        width: 48,
+                        height: 48,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) =>
+                            _buildIconBox(article, badgeColor),
+                      )
+                    : _buildIconBox(article, badgeColor),
+              ),
+              const SizedBox(width: 14),
+              // Middle: Title (16/600 white) + Brand & views (13/400 textSecondary)
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      article.titleVi,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.text,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                // Thumbnail
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child:
-                      article.imageUrl != null && article.imageUrl!.isNotEmpty
-                      ? Image.network(
-                          article.imageUrl!,
-                          width: 48,
-                          height: 48,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) =>
-                              _buildMiniPlaceholder(article),
-                        )
-                      : _buildMiniPlaceholder(article),
-                ),
-                const SizedBox(width: 14),
-                // Title + brand
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        article.titleVi,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Text(
+                          article.brand.toUpperCase(),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Text(
-                            article.brand.toUpperCase(),
-                            style: TextStyle(
-                              color: AppColors.accentBright,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.visibility_outlined,
+                          color: AppColors.textSecondary,
+                          size: 13,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          _formatViewCount(article.viewCount),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                        if (article.isPremium) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.warning,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              'home.vipBadge'.tr(),
+                              style: const TextStyle(
+                                color: Colors.black,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                          if (article.isPremium) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
-                                vertical: 1,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.amber[800],
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                              child: Text(
-                                'home.vipBadge'.tr(),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
                         ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // View count
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    const Icon(
-                      Icons.visibility_outlined,
-                      color: AppColors.textMuted,
-                      size: 14,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _formatViewCount(article.viewCount),
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 11,
-                      ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 12),
+              // Right: circular 36x36 action button (spec: Play green or arrow)
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: rank <= 3
+                      ? AppColors.success.withValues(alpha: 0.16)
+                      : AppColors.primarySoft,
+                ),
+                child: Icon(
+                  Icons.arrow_forward_rounded,
+                  color: rank <= 3
+                      ? AppColors.success
+                      : AppColors.primaryOnDark,
+                  size: 18,
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildMiniPlaceholder(Article article) {
+  Widget _buildIconBox(Article article, Color color) {
+    final initial = article.brand.isNotEmpty
+        ? article.brand[0].toUpperCase()
+        : '?';
     return Container(
       width: 48,
       height: 48,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.bgCard,
-            AppColors.accentPrimary.withValues(alpha: 0.3),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(10),
+        color: color.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Center(
         child: Text(
-          article.brand.isNotEmpty ? article.brand[0].toUpperCase() : '?',
+          initial,
           style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.4),
+            color: color,
             fontSize: 20,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),

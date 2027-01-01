@@ -1,13 +1,15 @@
-import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:local_auth/local_auth.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:email_validator/email_validator.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/routes/app_routes.dart';
+import '../../core/widgets/brand_widgets.dart';
+import '../../services/auth_service.dart';
 import '../../services/revenuecat_service.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -18,40 +20,84 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  static const _deadTokenCodes = {
+    'user-token-expired',
+    'user-disabled',
+    'user-not-found',
+    'invalid-user-token',
+  };
+
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
   final _formKey = GlobalKey<FormState>();
+
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _isBiometricSupported = false;
+  bool _isAuthenticatingBiometrics = false;
   String? _errorMessage;
+  String? _infoMessage;
 
   final LocalAuthentication _localAuth = LocalAuthentication();
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final _storage = const FlutterSecureStorage();
 
+  bool get _isBusy => _isLoading || _isAuthenticatingBiometrics;
+
+  void _setError(String? message) {
+    if (!mounted) return;
+    setState(() {
+      _errorMessage = message;
+      if (message != null) _infoMessage = null;
+    });
+  }
+
+  void _setInfo(String? message) {
+    if (!mounted) return;
+    setState(() {
+      _infoMessage = message;
+      if (message != null) _errorMessage = null;
+    });
+  }
+
+  void _setLoading(bool value) {
+    if (!mounted) return;
+    setState(() => _isLoading = value);
+  }
+
+  void _setBiometricsAuthenticating(bool value) {
+    if (!mounted) return;
+    setState(() => _isAuthenticatingBiometrics = value);
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkAndAutoAuthenticate();
+      _initBiometrics();
     });
   }
 
-  Future<void> _checkAndAutoAuthenticate() async {
-    final enabled = await _storage.read(key: 'biometric_enabled');
-    final user = _auth.currentUser;
-    if (enabled == 'true' && user != null) {
-      // Verify Firebase token is still valid before attempting biometric
-      try {
-        final idTokenResult = await user.getIdTokenResult(false);
-        final tokenExpiration = idTokenResult.expirationTime;
-        if (tokenExpiration != null &&
-            tokenExpiration.isAfter(DateTime.now())) {
-          _authenticateBiometrics();
-        }
-      } catch (e) {
-        // Token invalid, skip biometric auto-login
+  Future<void> _initBiometrics() async {
+    if (kIsWeb) return;
+    try {
+      final supported = await _localAuth.isDeviceSupported();
+      if (!mounted) return;
+      setState(() => _isBiometricSupported = supported);
+
+      if (!supported) return;
+
+      final user = _auth.currentUser;
+      final enabled = user != null && !user.isAnonymous
+          ? await _storage.read(key: AuthService.biometricKey(user.uid))
+          : null;
+      if (enabled == 'true' && user != null && !user.isAnonymous) {
+        await _authenticateBiometrics();
       }
+    } catch (e) {
+      debugPrint('Biometric init error: $e');
     }
   }
 
@@ -59,576 +105,600 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
+  String _mapAuthError(FirebaseAuthException e) => switch (e.code) {
+    'invalid-credential' ||
+    'wrong-password' ||
+    'user-not-found' => 'Email hoặc mật khẩu không đúng.',
+    'too-many-requests' => 'Thử quá nhiều lần. Vui lòng đợi rồi thử lại.',
+    'network-request-failed' => 'Không có kết nối mạng.',
+    'user-disabled' => 'Tài khoản đã bị khóa.',
+    'invalid-email' => 'Email không hợp lệ.',
+    _ => 'Đăng nhập thất bại. Vui lòng thử lại.',
+  };
+
+  Future<UserCredential> _signInOrLink(AuthCredential credential) async {
+    final current = _auth.currentUser;
+    if (current != null && current.isAnonymous) {
+      try {
+        return await current.linkWithCredential(credential);
+      } on FirebaseAuthException catch (e) {
+        if (e.code == 'credential-already-in-use' ||
+            e.code == 'email-already-in-use') {
+          return await _auth.signInWithCredential(credential);
+        }
+        rethrow;
+      }
+    }
+    return _auth.signInWithCredential(credential);
+  }
+
+  Future<void> _syncRevenueCat(User? user) async {
+    try {
+      await RevenueCatService.instance.onAuthStateChanged(user);
+    } catch (e) {
+      debugPrint('RevenueCat sync error: $e');
+    }
+  }
+
   Future<void> _loginWithEmail() async {
+    if (_isLoading || _isAuthenticatingBiometrics) return;
     if (!_formKey.currentState!.validate()) return;
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+
+    FocusScope.of(context).unfocus();
+    _setLoading(true);
+    _setError(null);
+    _setInfo(null);
 
     try {
       final email = _emailController.text.trim();
-      final password = _passwordController.text.trim();
+      final password = _passwordController.text;
 
-      // Link anonymous account if user is currently anonymous
-      UserCredential result;
-      if (_auth.currentUser?.isAnonymous == true) {
-        final credential = EmailAuthProvider.credential(
-          email: email,
-          password: password,
-        );
-        result = await _auth.currentUser!.linkWithCredential(credential);
-      } else {
-        result = await _auth.signInWithEmailAndPassword(
-          email: email,
-          password: password,
-        );
-      }
-
-      // Clean up plaintext password if it exists from previous versions
-      await _storage.delete(key: 'cached_password');
-      // Enable biometric for future logins
-      await _storage.write(key: 'biometric_enabled', value: 'true');
-
-      // Sync to RevenueCat after successful login/account linking
-      await RevenueCatService.instance.onAuthStateChanged(result.user);
+      final credential = EmailAuthProvider.credential(
+        email: email,
+        password: password,
+      );
+      // Login screen always signs in (never silently registers via linkWithCredential).
+      final result = await _auth.signInWithCredential(credential);
+      await _syncRevenueCat(result.user);
 
       _popLogin();
     } on FirebaseAuthException catch (e) {
-      setState(() {
-        _errorMessage =
-            e.message ?? 'Đăng nhập thất bại. Vui lòng kiểm tra lại.';
-      });
+      _setError(_mapAuthError(e));
     } catch (e) {
-      setState(() {
-        _errorMessage = 'Đã có lỗi xảy ra kết nối mạng. Vui lòng thử lại sau.';
-      });
+      debugPrint('Email login error: $e');
+      _setError('Đã có lỗi xảy ra. Vui lòng thử lại sau.');
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      _setLoading(false);
     }
   }
 
   Future<void> _loginWithGoogle() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+    if (_isLoading || _isAuthenticatingBiometrics) return;
+    _setLoading(true);
+    _setError(null);
+    _setInfo(null);
 
     try {
-      final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
-      if (googleUser == null) {
-        setState(() {
-          _isLoading = false;
-        });
-        return;
-      }
-
-      final GoogleSignInAuthentication googleAuth =
-          await googleUser.authentication;
-
-      // Validate tokens are not null
-      if (googleAuth.accessToken == null || googleAuth.idToken == null) {
-        throw Exception('Google authentication failed: missing tokens');
-      }
-
-      final AuthCredential credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      // Link anonymous account if user is currently anonymous
       UserCredential result;
-      if (_auth.currentUser?.isAnonymous == true) {
-        result = await _auth.currentUser!.linkWithCredential(credential);
+
+      if (kIsWeb) {
+        // On Web (including iOS Safari PWA), Firebase Auth's signInWithPopup
+        // avoids google_sign_in_web's missing idToken restriction.
+        final provider = GoogleAuthProvider()
+          ..setCustomParameters({'prompt': 'select_account'});
+        final current = _auth.currentUser;
+        if (current != null && current.isAnonymous) {
+          try {
+            result = await current.linkWithPopup(provider);
+          } on FirebaseAuthException catch (e) {
+            if (e.code == 'credential-already-in-use' ||
+                e.code == 'email-already-in-use') {
+              result = await _auth.signInWithPopup(provider);
+            } else {
+              rethrow;
+            }
+          }
+        } else {
+          result = await _auth.signInWithPopup(provider);
+        }
       } else {
-        result = await _auth.signInWithCredential(credential);
+        final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
+        if (googleUser == null) {
+          _setLoading(false);
+          return;
+        }
+
+        final GoogleSignInAuthentication googleAuth =
+            await googleUser.authentication;
+
+        if (googleAuth.accessToken == null || googleAuth.idToken == null) {
+          throw Exception('Google authentication failed: missing tokens');
+        }
+
+        final credential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
+
+        // OAuth intentionally links to anonymous users so new Google accounts
+        // preserve guest data; existing Google accounts fall back to sign-in.
+        result = await _signInOrLink(credential);
       }
 
-      // Sync to RevenueCat after successful login/account linking
-      await RevenueCatService.instance.onAuthStateChanged(result.user);
+      await _syncRevenueCat(result.user);
 
       _popLogin();
-    } catch (e) {
-      setState(() {
-        _errorMessage = 'Đăng nhập Google thất bại hoặc không được hỗ trợ.';
-      });
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'popup-closed-by-user' ||
+          e.code == 'cancelled-popup-request') {
+        _setLoading(false);
+        return;
+      }
+      _setError(_mapAuthError(e));
+    } catch (e, stackTrace) {
+      debugPrint('Google Sign-In error: $e');
+      debugPrint('$stackTrace');
+      _setError('Đăng nhập Google thất bại hoặc không được hỗ trợ.');
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      _setLoading(false);
     }
   }
 
   Future<void> _authenticateBiometrics() async {
+    if (_isBusy) return;
+    _setBiometricsAuthenticating(true);
+
     try {
-      final bool canAuthenticateWithBiometrics =
-          await _localAuth.canCheckBiometrics;
-      final bool canAuthenticate =
-          canAuthenticateWithBiometrics || await _localAuth.isDeviceSupported();
-
-      if (!canAuthenticate) {
-        setState(() {
-          _errorMessage = 'Thiết bị không hỗ trợ xác thực sinh trắc học.';
-        });
+      if (!_isBiometricSupported) {
+        _setError('Thiết bị không hỗ trợ xác thực sinh trắc học.');
         return;
       }
 
-      final enabled = await _storage.read(key: 'biometric_enabled');
       final user = _auth.currentUser;
+      final enabled = user != null && !user.isAnonymous
+          ? await _storage.read(key: AuthService.biometricKey(user.uid))
+          : null;
 
-      if (enabled != 'true' || user == null) {
-        setState(() {
-          _errorMessage =
-              'Vui lòng đăng nhập bằng Email/Mật khẩu ít nhất một lần.';
-        });
+      if (enabled != 'true' || user == null || user.isAnonymous) {
+        _setError(
+          'Vui lòng đăng nhập và bật sinh trắc học trong Cài đặt trước.',
+        );
         return;
       }
 
-      // Check if Firebase session is still valid before biometric check
-      // Force token refresh to ensure we have a current token
       try {
-        final idTokenResult = await user.getIdTokenResult(true);
-        final tokenExpiration = idTokenResult.expirationTime;
-        if (tokenExpiration != null &&
-            tokenExpiration.isBefore(DateTime.now())) {
-          // Token expired, require email/password login
-          await _storage.delete(key: 'biometric_enabled');
-          setState(() {
-            _errorMessage =
-                'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại bằng Email/Mật khẩu.';
-          });
+        await user.getIdTokenResult(true);
+      } on FirebaseAuthException catch (e) {
+        if (_deadTokenCodes.contains(e.code)) {
+          await _storage.delete(key: AuthService.biometricKey(user.uid));
+          _setError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
           return;
         }
+        debugPrint('Biometric token refresh error (continuing): ${e.code}');
       } catch (e) {
-        // Token refresh failed, require email/password login
-        await _storage.delete(key: 'biometric_enabled');
-        setState(() {
-          _errorMessage =
-              'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.';
-        });
-        return;
+        // Network error: allow local biometric unlock for offline use.
+        debugPrint('Biometric token refresh offline error: $e');
       }
 
-      final bool didAuthenticate = await _localAuth.authenticate(
+      final didAuthenticate = await _localAuth.authenticate(
         localizedReason: 'Vui lòng quét vân tay hoặc khuôn mặt để mở khóa',
         options: const AuthenticationOptions(
-          biometricOnly: true,
+          biometricOnly: false,
           stickyAuth: true,
         ),
       );
 
       if (didAuthenticate) {
-        // Biometric verified AND Firebase session is valid
         _popLogin();
       }
     } catch (e) {
-      setState(() {
-        _errorMessage = 'Lỗi trong quá trình xác thực sinh trắc học.';
-      });
+      debugPrint('Biometric auth error: $e');
+      _setError('Lỗi trong quá trình xác thực sinh trắc học.');
+    } finally {
+      _setBiometricsAuthenticating(false);
     }
   }
 
   Future<void> _resetPassword() async {
+    if (_isLoading || _isAuthenticatingBiometrics) return;
     final email = _emailController.text.trim();
-    if (email.isEmpty) {
-      setState(() {
-        _errorMessage = 'Vui lòng nhập Email để khôi phục mật khẩu.';
-      });
+    if (email.isEmpty || !EmailValidator.validate(email)) {
+      _setError('Vui lòng nhập Email hợp lệ để khôi phục mật khẩu.');
       return;
     }
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+
+    _setLoading(true);
+    _setError(null);
+    _setInfo(null);
+
     try {
       await _auth.sendPasswordResetEmail(email: email);
-      setState(() {
-        _errorMessage =
-            'Đã gửi email khôi phục mật khẩu. Vui lòng kiểm tra hộp thư.';
-      });
+      _setInfo('Đã gửi email khôi phục mật khẩu. Vui lòng kiểm tra hộp thư.');
+    } on FirebaseAuthException catch (e) {
+      _setError(_mapAuthError(e));
     } catch (e) {
-      setState(() {
-        _errorMessage = 'Gửi email khôi phục thất bại. Vui lòng kiểm tra lại.';
-      });
+      debugPrint('Reset password error: $e');
+      _setError('Gửi email khôi phục thất bại. Vui lòng kiểm tra lại.');
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      _setLoading(false);
     }
   }
 
   void _popLogin() {
-    if (mounted && Navigator.canPop(context)) {
-      Navigator.pop(context);
+    if (!mounted) return;
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context, true);
+    } else {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.home,
+        (route) => false,
+      );
     }
   }
 
-  /// Sign in anonymously so user can try the app before committing to registration.
-  /// Purchases made as anonymous user will be merged when they later sign up/login.
   Future<void> _skipLogin() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+    if (_isLoading || _isAuthenticatingBiometrics) return;
+    _setLoading(true);
+    _setError(null);
+    _setInfo(null);
 
     try {
-      // Sign in anonymously
       final result = await _auth.signInAnonymously();
-
-      // Sync to RevenueCat so anonymous purchases can be merged later
-      await RevenueCatService.instance.onAuthStateChanged(result.user);
-
+      await _syncRevenueCat(result.user);
       _popLogin();
     } on FirebaseAuthException catch (e) {
-      setState(() {
-        _errorMessage = e.message ?? 'Đăng nhập vô danh thất bại.';
-      });
+      _setError(_mapAuthError(e));
     } catch (e) {
-      setState(() {
-        _errorMessage = 'Đã có lỗi xảy ra. Vui lòng thử lại.';
-      });
+      debugPrint('Anonymous login error: $e');
+      _setError('Đã có lỗi xảy ra. Vui lòng thử lại.');
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      _setLoading(false);
     }
+  }
+
+  Widget _buildBanner({
+    required String message,
+    required Color color,
+    required IconData icon,
+  }) {
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: color, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(color: AppColors.text, fontSize: 13),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final canPop = Navigator.canPop(context);
 
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: isDark
-                ? const [Color(0xFF0F172A), Color(0xFF020617)]
-                : const [Color(0xFFE3F2FD), Color(0xFFF5F5F5)],
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
+      backgroundColor: AppColors.bg,
+      appBar: canPop
+          ? AppBar(
+              backgroundColor: AppColors.bg,
+              leading: IconButton(
+                icon: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.text,
+                ),
+                onPressed: () => Navigator.pop(context),
+              ),
+            )
+          : null,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Brand Logo Area
-                  Container(
-                    height: 80,
-                    width: 80,
-                    decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.primary.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: 0.2),
-                        width: 2,
-                      ),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(40),
-                      child: Image.asset(
-                        'assets/images/logo.png',
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'HVAC Pro',
-                    style: GoogleFonts.firaCode(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : AppColors.slate[900],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Hệ thống tra cứu chuyên nghiệp',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: isDark
-                          ? AppColors.slate[400]
-                          : AppColors.slate[600],
-                    ),
-                  ),
-                  const SizedBox(height: 32),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+              child: AutofillGroup(
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (!canPop) const SizedBox(height: 24),
 
-                  // Glassmorphism Card (with maximum width constraint)
-                  Container(
-                    constraints: const BoxConstraints(maxWidth: 400),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(24),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 15.0, sigmaY: 15.0),
-                        child: Container(
-                          padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? AppColors.slate[950]!.withValues(alpha: 0.6)
-                                : Colors.white.withValues(alpha: 0.6),
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color: isDark
-                                  ? Colors.white.withValues(alpha: 0.1)
-                                  : Colors.white.withValues(alpha: 0.2),
-                              width: 1.5,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.1),
-                                blurRadius: 20,
-                                offset: const Offset(0, 10),
-                              ),
-                            ],
+                      const BrandMark(),
+
+                      const SizedBox(height: 32),
+
+                      Semantics(
+                        header: true,
+                        child: const Text(
+                          'Đăng nhập\ntài khoản',
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 34,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                            letterSpacing: -0.5,
                           ),
-                          child: Form(
-                            key: _formKey,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Hệ thống tra cứu mã lỗi & công cụ HVAC chuyên nghiệp',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+
+                      const SizedBox(height: 32),
+
+                      if (_errorMessage != null) ...[
+                        _buildBanner(
+                          message: _errorMessage!,
+                          color: AppColors.error,
+                          icon: Icons.error_outline_rounded,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+
+                      if (_infoMessage != null) ...[
+                        _buildBanner(
+                          message: _infoMessage!,
+                          color: AppColors.success,
+                          icon: Icons.check_circle_outline_rounded,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+
+                      // Email Field (local rebuild on focus via ListenableBuilder)
+                      ListenableBuilder(
+                        listenable: _emailFocus,
+                        builder: (context, _) {
+                          final focused = _emailFocus.hasFocus;
+                          return TextFormField(
+                            controller: _emailController,
+                            focusNode: _emailFocus,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            autofillHints: const [AutofillHints.email],
+                            onFieldSubmitted: (_) =>
+                                _passwordFocus.requestFocus(),
+                            style: const TextStyle(
+                              color: AppColors.text,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Email',
+                              fillColor: focused
+                                  ? AppColors.primarySoft
+                                  : AppColors.surface,
+                              prefixIcon: Icon(
+                                Icons.email_outlined,
+                                color: focused
+                                    ? AppColors.primaryOnDark
+                                    : AppColors.textSecondary,
+                                size: 20,
+                              ),
+                            ),
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Vui lòng nhập Email';
+                              }
+                              if (!EmailValidator.validate(value.trim())) {
+                                return 'Email không hợp lệ';
+                              }
+                              return null;
+                            },
+                          );
+                        },
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // Password Field (local rebuild on focus via ListenableBuilder)
+                      ListenableBuilder(
+                        listenable: _passwordFocus,
+                        builder: (context, _) {
+                          final focused = _passwordFocus.hasFocus;
+                          return TextFormField(
+                            controller: _passwordController,
+                            focusNode: _passwordFocus,
+                            obscureText: _obscurePassword,
+                            textInputAction: TextInputAction.done,
+                            autofillHints: const [AutofillHints.password],
+                            onFieldSubmitted: (_) => _loginWithEmail(),
+                            style: const TextStyle(
+                              color: AppColors.text,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Mật khẩu',
+                              fillColor: focused
+                                  ? AppColors.primarySoft
+                                  : AppColors.surface,
+                              prefixIcon: Icon(
+                                Icons.lock_outline_rounded,
+                                color: focused
+                                    ? AppColors.primaryOnDark
+                                    : AppColors.textSecondary,
+                                size: 20,
+                              ),
+                              suffixIcon: IconButton(
+                                tooltip: _obscurePassword
+                                    ? 'Hiện mật khẩu'
+                                    : 'Ẩn mật khẩu',
+                                icon: Icon(
+                                  _obscurePassword
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  color: focused
+                                      ? AppColors.primaryOnDark
+                                      : AppColors.textSecondary,
+                                  size: 20,
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    _obscurePassword = !_obscurePassword;
+                                  });
+                                },
+                              ),
+                            ),
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Vui lòng nhập mật khẩu';
+                              }
+                              return null;
+                            },
+                          );
+                        },
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _isBusy ? null : _resetPassword,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.primaryOnDark,
+                            minimumSize: const Size(48, 48),
+                          ),
+                          child: const Text(
+                            'Quên mật khẩu?',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      PrimaryButton(
+                        label: 'Đăng nhập',
+                        isLoading: _isLoading,
+                        onPressed: _isBusy ? null : _loginWithEmail,
+                      ),
+
+                      const SizedBox(height: 32),
+
+                      const Row(
+                        children: [
+                          Expanded(
+                            child: Divider(
+                              color: AppColors.elevated,
+                              thickness: 1,
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 16),
+                            child: Text(
+                              'Hoặc tiếp tục với',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Divider(
+                              color: AppColors.elevated,
+                              thickness: 1,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // Social Buttons (spec: 84 x 56, radius 16, bg surface, border 1 elevated)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _SocialButton(
+                            semanticLabel: 'Đăng nhập bằng Google',
+                            onTap: _isBusy ? null : _loginWithGoogle,
+                            child: Image.asset(
+                              'assets/images/google_logo.png',
+                              width: 24,
+                              height: 24,
+                              errorBuilder: (_, _, _) => const Text(
+                                'G',
+                                style: TextStyle(
+                                  color: AppColors.text,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (_isBiometricSupported) ...[
+                            const SizedBox(width: 16),
+                            _SocialButton(
+                              semanticLabel: 'Đăng nhập bằng sinh trắc học',
+                              onTap: _isBusy ? null : _authenticateBiometrics,
+                              child: const Icon(
+                                Icons.fingerprint_rounded,
+                                color: AppColors.text,
+                                size: 26,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      Center(
+                        child: TextButton(
+                          onPressed: _isBusy
+                              ? null
+                              : () => Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.register,
+                                ),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                          ),
+                          child: const Text.rich(
+                            TextSpan(
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: AppColors.textSecondary,
+                              ),
                               children: [
-                                Text(
-                                  'Đăng nhập',
-                                  style: GoogleFonts.firaCode(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark
-                                        ? Colors.white
-                                        : AppColors.slate[900],
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 24),
-
-                                // Email Input
-                                TextFormField(
-                                  controller: _emailController,
-                                  keyboardType: TextInputType.emailAddress,
-                                  decoration: InputDecoration(
-                                    labelText: 'Email',
-                                    prefixIcon: const Icon(
-                                      Icons.email_outlined,
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    filled: true,
-                                    fillColor: Colors.transparent,
-                                  ),
-                                  validator: (value) {
-                                    if (value == null || value.isEmpty) {
-                                      return 'Vui lòng nhập Email.';
-                                    }
-                                    if (!EmailValidator.validate(value)) {
-                                      return 'Định dạng Email không hợp lệ.';
-                                    }
-                                    return null;
-                                  },
-                                  enabled: !_isLoading,
-                                ),
-                                const SizedBox(height: 16),
-
-                                // Password Input
-                                TextFormField(
-                                  controller: _passwordController,
-                                  obscureText: _obscurePassword,
-                                  decoration: InputDecoration(
-                                    labelText: 'Mật khẩu',
-                                    prefixIcon: const Icon(Icons.lock_outline),
-                                    suffixIcon: IconButton(
-                                      icon: Icon(
-                                        _obscurePassword
-                                            ? Icons.visibility_outlined
-                                            : Icons.visibility_off_outlined,
-                                      ),
-                                      onPressed: () {
-                                        setState(() {
-                                          _obscurePassword = !_obscurePassword;
-                                        });
-                                      },
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    filled: true,
-                                    fillColor: Colors.transparent,
-                                  ),
-                                  validator: (value) {
-                                    if (value == null || value.isEmpty) {
-                                      return 'Vui lòng nhập mật khẩu.';
-                                    }
-                                    if (value.length < 6) {
-                                      return 'Mật khẩu phải chứa ít nhất 6 ký tự.';
-                                    }
-                                    return null;
-                                  },
-                                  enabled: !_isLoading,
-                                ),
-                                const SizedBox(height: 12),
-
-                                // Forgot Password Link
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton(
-                                    onPressed: _isLoading
-                                        ? null
-                                        : _resetPassword,
-                                    child: Text(
-                                      'Quên mật khẩu?',
-                                      style: TextStyle(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-
-                                if (_errorMessage != null) ...[
-                                  Text(
-                                    _errorMessage!,
-                                    style: const TextStyle(
-                                      color: Colors.red,
-                                      fontSize: 13,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                  const SizedBox(height: 12),
-                                ],
-
-                                // Login Button
-                                SizedBox(
-                                  height: 48,
-                                  child: ElevatedButton(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
-                                      foregroundColor: Colors.white,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      elevation: 0,
-                                    ),
-                                    onPressed: _isLoading
-                                        ? null
-                                        : _loginWithEmail,
-                                    child: _isLoading
-                                        ? const SizedBox(
-                                            height: 20,
-                                            width: 20,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              color: Colors.white,
-                                            ),
-                                          )
-                                        : const Text(
-                                            'Đăng nhập',
-                                            style: TextStyle(fontSize: 16),
-                                          ),
-                                  ),
-                                ),
-                                const SizedBox(height: 24),
-
-                                // Divider
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Divider(
-                                        color: isDark
-                                            ? AppColors.slate[800]
-                                            : AppColors.slate[300],
-                                      ),
-                                    ),
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                      ),
-                                      child: Text(
-                                        'Hoặc đăng nhập bằng',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: isDark
-                                              ? AppColors.slate[500]
-                                              : AppColors.slate[600],
-                                        ),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: Divider(
-                                        color: isDark
-                                            ? AppColors.slate[800]
-                                            : AppColors.slate[300],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 16),
-
-                                // Google & Biometric buttons
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    // Google button
-                                    _buildRoundSocialButton(
-                                      icon: ClipOval(
-                                        child: Image.asset(
-                                          'assets/images/google_logo.png',
-                                          width: 24,
-                                          height: 24,
-                                          fit: BoxFit.cover,
-                                        ),
-                                      ),
-                                      onTap: _isLoading
-                                          ? null
-                                          : _loginWithGoogle,
-                                    ),
-                                    const SizedBox(width: 24),
-
-                                    // Fingerprint/Biometrics Button
-                                    _buildRoundSocialButton(
-                                      icon: Icon(
-                                        Icons.fingerprint,
-                                        size: 28,
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
-                                      ),
-                                      onTap: _isLoading
-                                          ? null
-                                          : _authenticateBiometrics,
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 16),
-
-                                // Skip / Continue as Guest
-                                TextButton(
-                                  onPressed: _isLoading ? null : _skipLogin,
-                                  child: Text(
-                                    'Tiếp tục không cần đăng nhập',
-                                    style: TextStyle(
-                                      color: isDark
-                                          ? AppColors.slate[400]
-                                          : AppColors.slate[600],
-                                      fontSize: 13,
-                                    ),
+                                TextSpan(text: 'Chưa có tài khoản? '),
+                                TextSpan(
+                                  text: 'Đăng ký',
+                                  style: TextStyle(
+                                    color: AppColors.primaryOnDark,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ],
@@ -636,9 +706,26 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                       ),
-                    ),
+
+                      Center(
+                        child: TextButton(
+                          onPressed: _isBusy ? null : _skipLogin,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.textSecondary,
+                            minimumSize: const Size(48, 48),
+                          ),
+                          child: const Text(
+                            'Tiếp tục không cần đăng nhập',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -646,30 +733,40 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
+}
 
-  Widget _buildRoundSocialButton({
-    required Widget icon,
-    required VoidCallback? onTap,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(50),
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 200),
-        opacity: _isLoading ? 0.5 : 1.0,
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: isDark
-                ? AppColors.slate[900]!.withValues(alpha: 0.8)
-                : Colors.white.withValues(alpha: 0.8),
-            border: Border.all(
-              color: isDark ? AppColors.slate[800]! : AppColors.slate[200]!,
+class _SocialButton extends StatelessWidget {
+  final String semanticLabel;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  const _SocialButton({
+    required this.semanticLabel,
+    required this.onTap,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            width: 84,
+            height: 56,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.elevated, width: 1),
             ),
+            alignment: Alignment.center,
+            child: child,
           ),
-          child: icon,
         ),
       ),
     );

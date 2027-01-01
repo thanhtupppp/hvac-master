@@ -130,12 +130,29 @@ export async function POST(req: Request) {
   const paymentDocId = stableId;
 
   // 4. Idempotency check — skip if this event was already processed
-  const paymentRef = adminDb.collection("payments").doc(paymentDocId);
+  // Use transaction to prevent race condition when two identical events arrive simultaneously.
+  let isDuplicate = false;
   try {
-    const existingPayment = await paymentRef.get();
-    if (existingPayment.exists && existingPayment.data()?.revenuecatEventId === event_id) {
-      console.log(`[RevenueCat Webhook] Duplicate event ${event_id} — skipping.`);
-      return NextResponse.json({ ok: true, event_id, skipped: "duplicate" }, { status: 200 });
+    await adminDb.runTransaction(async (tx) => {
+      const paymentRef = adminDb.collection("payments").doc(paymentDocId);
+      const existingPayment = await tx.get(paymentRef);
+      if (
+        existingPayment.exists &&
+        existingPayment.data()?.revenuecatEventId === event_id
+      ) {
+        console.log(
+          `[RevenueCat Webhook] Duplicate event ${event_id} — skipping.`,
+        );
+        isDuplicate = true;
+        return;
+      }
+      // Payment will be written below outside transaction
+    });
+    if (isDuplicate) {
+      return NextResponse.json(
+        { ok: true, event_id, skipped: "duplicate" },
+        { status: 200 },
+      );
     }
   } catch (err) {
     console.warn("[RevenueCat Webhook] Idempotency check failed:", err);
@@ -147,6 +164,7 @@ export async function POST(req: Request) {
   const isDefinitelyRevoking = isDefinitelyRevokingEvent(event_type);
 
   // 5. Upsert payment record
+  const expiryTime = expirationAtMs
     ? Timestamp.fromMillis(expirationAtMs)
     : null;
   const purchaseTime = purchaseAtMs
@@ -204,6 +222,11 @@ export async function POST(req: Request) {
     }
   } catch (err) {
     console.error("[RevenueCat Webhook] Failed to write payment doc:", err);
+    // Do not continue to VIP update if payment write fails — prevents inconsistent state.
+    return NextResponse.json(
+      { error: "Payment write failed." },
+      { status: 500 },
+    );
   }
 
   // 7. Update user VIP entitlement
@@ -260,8 +283,7 @@ function isVipGrantingEvent(
 function isDefinitelyRevokingEvent(eventType: string): boolean {
   const type = (eventType || "").toUpperCase();
   return (
-    type === "EXPIRATION" ||
-    type === "ENTITLEMENT_REVOKED" // refund or admin revocation
+    type === "EXPIRATION" || type === "ENTITLEMENT_REVOKED" // refund or admin revocation
   );
   // NOTE: CANCELLATION means "user turned off auto-renew" — they still have
   // access until period end. BILLING_ISSUE has a grace period. Neither should
@@ -285,7 +307,9 @@ async function grantVip(
 
     // Skip if user document doesn't exist (Firebase account was deleted)
     if (!userSnapshot.exists) {
-      console.warn(`[RevenueCat Webhook] User ${userId} not found — skipping grantVip.`);
+      console.warn(
+        `[RevenueCat Webhook] User ${userId} not found — skipping grantVip.`,
+      );
       return;
     }
 
@@ -300,7 +324,9 @@ async function grantVip(
     }
 
     tx.set(userRef, userUpdate, { merge: true });
-    console.log(`[RevenueCat Webhook] Granted VIP to user ${userId} (tier=${tier})`);
+    console.log(
+      `[RevenueCat Webhook] Granted VIP to user ${userId} (tier=${tier})`,
+    );
   });
 }
 

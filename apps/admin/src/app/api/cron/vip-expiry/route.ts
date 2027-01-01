@@ -28,6 +28,52 @@ function isAuthorized(req: Request): boolean {
   return false;
 }
 
+/// Process claim updates in batches with concurrency limit.
+async function processClaimRevokesWithBatching(
+  uids: string[],
+  batchSize: number = 50,
+): Promise<{ cleared: number; failed: number }> {
+  let claimCleared = 0;
+  let claimFailed = 0;
+
+  // Process in batches to avoid rate limiting
+  for (let i = 0; i < uids.length; i += batchSize) {
+    const batch = uids.slice(i, i + batchSize);
+    const results = await Promise.allSettled(
+      batch.map(async (uid) => {
+        try {
+          const userRecord = await adminAuth.getUser(uid);
+          const existing = userRecord.customClaims ?? {};
+          if ((existing as Record<string, unknown>).isPremium === true) {
+            await setPremiumClaim(uid, false);
+            return { uid, cleared: true };
+          }
+          return { uid, cleared: false };
+        } catch (err) {
+          const code = (err as { code?: string })?.code;
+          if (code !== "auth/user-not-found") {
+            throw err;
+          }
+          return { uid, cleared: false, notFound: true };
+        }
+      }),
+    );
+
+    for (const result of results) {
+      if (result.status === "fulfilled") {
+        if (result.value.cleared) claimCleared++;
+      } else {
+        claimFailed++;
+        console.error(
+          `[VIP Expiry Cron] Claim revoke failed: ${result.reason}`,
+        );
+      }
+    }
+  }
+
+  return { cleared: claimCleared, failed: claimFailed };
+}
+
 export async function GET(req: Request) {
   if (!isAuthorized(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -76,50 +122,28 @@ export async function GET(req: Request) {
 
     // Mirror each revoke into the user's custom claim so the Firestore rule
     // fast-path (request.auth.token.isPremium) blocks premium article reads
-    // immediately. Failures are logged but do not block audit. The user's
-    // existing token still embeds the old claim until expiry or a forced
-    // getIdToken(true) on the client; the rule's fallback path (which reads
-    // the user doc, now isPremium: false) closes the gap.
-    let claimCleared = 0;
-    let claimFailed = 0;
-    for (const uid of revokedUids) {
-      try {
-        const userRecord = await adminAuth.getUser(uid);
-        const existing = userRecord.customClaims ?? {};
-        if ((existing as Record<string, unknown>).isPremium === true) {
-          await setPremiumClaim(uid, false);
-          claimCleared += 1;
-        }
-      } catch (err) {
-        const code = (err as { code?: string })?.code;
-        if (code !== "auth/user-not-found") {
-          claimFailed += 1;
-          console.error(
-            `[VIP Expiry Cron] claim clear failed for uid=${uid}:`,
-            err,
-          );
-        }
-      }
-    }
+    // immediately. Use batched concurrent processing to avoid O(n) sequential calls.
+    const { cleared, failed } =
+      await processClaimRevokesWithBatching(revokedUids);
 
     // Log cron run for audit trail
     await adminDb.collection("cron_runs").add({
       job: "vip_expiry",
       revokedCount,
-      claimCleared,
-      claimFailed,
+      claimCleared: cleared,
+      claimFailed: failed,
       runAt: FieldValue.serverTimestamp(),
       success: true,
     });
 
     console.log(
-      `[VIP Expiry Cron] Revoked ${revokedCount} expired VIPs (claim cleared=${claimCleared}, failed=${claimFailed}).`,
+      `[VIP Expiry Cron] Revoked ${revokedCount} expired VIPs (claim cleared=${cleared}, failed=${failed}).`,
     );
     return NextResponse.json({
       ok: true,
       revokedCount,
-      claimCleared,
-      claimFailed,
+      claimCleared: cleared,
+      claimFailed: failed,
       runAt: new Date().toISOString(),
     });
   } catch (err) {

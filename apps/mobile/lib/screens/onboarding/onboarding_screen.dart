@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../core/routes/app_routes.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/brand_widgets.dart';
 
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});
@@ -7,325 +10,140 @@ class OnboardingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF080D1A), // Dark navy background
+      backgroundColor: AppColors.bg,
       body: SafeArea(
-        child: Stack(
-          children: [
-            // Decorative background curves (simplified with a gradient/glow)
-            Positioned(
-              top: 100,
-              left: -100,
-              right: -100,
-              child: Container(
-                height: 300,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      const Color(0xFF1E3A8A).withValues(alpha: 0.3),
-                      Colors.transparent,
-                    ],
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 96),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const BrandMark(logoSize: 44),
+                  const SizedBox(height: 28),
+                  Semantics(
+                    header: true,
+                    child: const Text(
+                      'Tra cứu & sửa chữa\nHVAC chuyên nghiệp',
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontSize: 34,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Mã lỗi theo hãng, sơ đồ mạch điện và bộ công cụ tính toán kỹ thuật ngay trên điện thoại.',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 15,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  const _FeatureListCard(
+                    icon: Icons.search_rounded,
+                    iconBg: AppColors.catBlue,
+                    title: 'Tra cứu mã lỗi nhanh',
+                    subtitle: 'Tìm theo hãng, loại máy và nguyên nhân tức thì',
+                  ),
+                  const SizedBox(height: 16),
+                  const _FeatureListCard(
+                    icon: Icons.account_tree_outlined,
+                    iconBg: AppColors.catOrange,
+                    title: 'Sơ đồ & hướng dẫn chi tiết',
+                    subtitle:
+                        'Từng bước kiểm tra rõ ràng, dễ làm tại công trình',
+                  ),
+                  const SizedBox(height: 16),
+                  const _FeatureListCard(
+                    icon: Icons.calculate_outlined,
+                    iconBg: AppColors.success,
+                    title: 'Bộ công cụ kỹ sư HVAC',
+                    subtitle:
+                        'Tính ống gió, lưu lượng, áp suất và nhiệt độ bão hòa',
+                  ),
+                  const SizedBox(height: 32),
+                  PrimaryButton(
+                    label: 'Bắt đầu ngay',
+                    trailingIcon: Icons.arrow_forward_rounded,
+                    onPressed: () {
+                      Navigator.pushReplacementNamed(context, AppRoutes.login);
+                    },
+                  ),
+                ],
               ),
             ),
-            CustomScrollView(
-              slivers: [
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Top Header
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                          vertical: 16,
-                        ),
-                        child: Row(
-                          children: [
-                            const Text(
-                              'HVAC ',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 1,
-                              ),
-                            ),
-                            Text(
-                              'Pro',
-                              style: TextStyle(
-                                color: const Color(0xFF5394F5),
-                                fontSize: 22,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const Spacer(flex: 1),
-
-                      // Center Logo
-                      Center(
-                        child: SizedBox(
-                          height: 220,
-                          width: 220,
-                          child: Image.asset(
-                            'assets/images/logo.png',
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ),
-
-                      const Spacer(flex: 1),
-
-                      // Welcome Text
-                      const Text(
-                        'Chào mừng đến với',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Text(
-                            'HVAC ',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 40,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1,
-                            ),
-                          ),
-                          Text(
-                            'Pro',
-                            style: TextStyle(
-                              color: const Color(0xFF5394F5),
-                              fontSize: 40,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // Subtitle
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 40),
-                        child: Text(
-                          'Tra cứu mã lỗi, sơ đồ mạch điện\nvà tài liệu sửa chữa điện lạnh chuyên nghiệp.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.grey[400],
-                            fontSize: 14,
-                            height: 1.5,
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 32),
-
-                      // 3 Cards
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _buildFeatureCard(
-                                icon: Icons.search,
-                                title: 'Tra cứu nhanh',
-                                subtitle: 'Tìm mã lỗi và\ntài liệu dễ dàng',
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _buildFeatureCard(
-                                icon: Icons.account_tree_outlined, // Sơ đồ
-                                title: 'Sơ đồ mạch điện',
-                                subtitle: 'Kho sơ đồ chi tiết,\nchính xác',
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _buildFeatureCard(
-                                icon: Icons.description_outlined,
-                                title: 'Tài liệu chuyên sâu',
-                                subtitle:
-                                    'Hướng dẫn sửa chữa\nđầy đủ, cập nhật',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const Spacer(flex: 2),
-
-                      // Dots indicator
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _buildDot(active: true),
-                          const SizedBox(width: 8),
-                          _buildDot(active: false),
-                          const SizedBox(width: 8),
-                          _buildDot(active: false),
-                        ],
-                      ),
-
-                      const SizedBox(height: 32),
-
-                      // Start Button
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 40),
-                        child: GestureDetector(
-                          onTap: () {
-                            Navigator.pushReplacementNamed(
-                              context,
-                              AppRoutes.login,
-                            );
-                          },
-                          child: Container(
-                            height: 56,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(28),
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF5BA4F8), Color(0xFF7061F5)],
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
-                              ),
-                            ),
-                            child: Stack(
-                              children: [
-                                Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(left: 8.0),
-                                    child: Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: const BoxDecoration(
-                                        color: Colors.white,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.arrow_forward,
-                                        color: Color(0xFF6B72F5),
-                                        size: 20,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const Center(
-                                  child: Text(
-                                    'Bắt đầu ngay',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // Footer
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.verified_user_outlined,
-                            color: Color(0xFF5BA4F8),
-                            size: 16,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Đáng tin cậy · Chính xác · Chuyên nghiệp',
-                            style: TextStyle(
-                              color: const Color(0xFF5BA4F8),
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 32),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildFeatureCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-  }) {
+class _FeatureListCard extends StatelessWidget {
+  final IconData icon;
+  final Color iconBg;
+  final String title;
+  final String subtitle;
+
+  const _FeatureListCard({
+    required this.icon,
+    required this.iconBg,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
       ),
-      child: Column(
+      child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
-              color: const Color(0xFF243B5C),
-              borderRadius: BorderRadius.circular(12),
+              color: iconBg.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(icon, color: const Color(0xFF5BA4F8), size: 24),
+            child: Icon(icon, color: iconBg, size: 24),
           ),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.grey[400],
-              fontSize: 10,
-              height: 1.4,
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildDot({required bool active}) {
-    return Container(
-      width: 8,
-      height: 8,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: active ? const Color(0xFF5BA4F8) : const Color(0xFF2A344A),
       ),
     );
   }

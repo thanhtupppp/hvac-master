@@ -1,12 +1,14 @@
 {
   "app": {
-    "title": "HVAC Pro"
+    "title": "1Fix"
   },
   "common": {
     "cancel": "Hủy",
     "save": "Lưu",
     "ok": "OK",
+    "clear": "Xóa",
     "retry": "Thử lại",
+    "undo": "Hoàn tác",
     "loading": "Đang tải...",
     "back": "Quay lại",
     "next": "Tiếp tục",
@@ -57,7 +59,9 @@
     "quickActionBookmarks": "Đã Lưu",
     "searchTabTitle": "Tra cứu mã lỗi",
     "latestSection": "Mã lỗi mới nhất",
+    "latestArticles": "Mã lỗi mới nhất",
     "popularSection": "Mã lỗi phổ biến nhất",
+    "popularArticles": "Mã lỗi phổ biến nhất",
     "vipBadge": "VIP",
     "premiumBadge": "PREMIUM",
     "personalInfoCta": "Thông tin cá nhân & tài khoản >",
@@ -761,6 +765,7 @@
     "generic": "Đã có lỗi xảy ra",
     "networkError": "Lỗi kết nối mạng",
     "retry": "Thử lại",
+    "undo": "Hoàn tác",
     "genericWithErr": "Lỗi: {err}"
   },
   "fitting": {
@@ -815,7 +820,13 @@
   "history": {
     "title": "Lịch sử",
     "empty": "Bạn chưa xem mã lỗi nào gần đây",
+    "emptyTitle": "Bạn chưa xem hướng dẫn nào gần đây",
     "clearAll": "Xóa tất cả",
+    "clearConfirmTitle": "Xóa lịch sử xem?",
+    "clearConfirmBody": "Toàn bộ danh sách bài viết đã xem gần đây sẽ bị xóa.",
+    "loadError": "Không thể tải lịch sử xem.",
+    "removed": "Đã xóa khỏi lịch sử",
+    "removeAction": "Xóa khỏi lịch sử",
     "errorWithErr": "Lỗi: {err}"
   },
   "toolsScreen": {

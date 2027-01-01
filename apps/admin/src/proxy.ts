@@ -1,21 +1,21 @@
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 
 export function proxy(request: NextRequest) {
-  const adminSession = request.cookies.get('admin_session');
+  const adminSession = request.cookies.get("__AdminSession");
   const { pathname } = request.nextUrl;
 
   // Protect dashboard routes
-  if (!adminSession && pathname !== '/login') {
+  if (!adminSession && pathname !== "/login") {
     const url = request.nextUrl.clone();
-    url.pathname = '/login';
+    url.pathname = "/login";
     return NextResponse.redirect(url);
   }
 
   // Redirect to dashboard if logged in and trying to access login page
-  if (adminSession && pathname === '/login') {
+  if (adminSession && pathname === "/login") {
     const url = request.nextUrl.clone();
-    url.pathname = '/';
+    url.pathname = "/";
     return NextResponse.redirect(url);
   }
 
@@ -24,11 +24,11 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/',
-    '/articles/:path*',
-    '/brands/:path*',
-    '/categories/:path*',
-    '/editor/:path*',
-    '/login',
+    "/",
+    "/articles/:path*",
+    "/brands/:path*",
+    "/categories/:path*",
+    "/editor/:path*",
+    "/login",
   ],
 };

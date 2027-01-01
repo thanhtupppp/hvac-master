@@ -5,6 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/user_model.dart';
 import '../services/api_service.dart';
 
+/// Reactive stream of the current FirebaseAuth user (including link/profile updates).
+final authUserProvider = StreamProvider<User?>((ref) {
+  return FirebaseAuth.instance.userChanges();
+});
+
 /// Exposes the real-time user profile state from Firestore.
 final userProfileProvider = StreamProvider<UserModel?>((ref) {
   final authState = FirebaseAuth.instance.authStateChanges();
@@ -83,7 +88,7 @@ final isPremiumProvider = Provider<bool>((ref) {
   return userAsync.when(
     data: (user) => user?.isPremium ?? false,
     loading: () => false,
-    error: (_, __) => false,
+    error: (_, _) => false,
   );
 });
 

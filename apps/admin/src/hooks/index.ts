@@ -2,6 +2,7 @@ export { useCategories } from "./useCategories";
 export { useBrands } from "./useBrands";
 export { useArticles, useUserStats } from "./useArticles";
 export { useCloudinaryUpload } from "./useCloudinaryUpload";
+export { useR2Upload } from "./useR2Upload";
 export { useUsers } from "./useUsers";
 export { usePayments } from "./usePayments";
 export { usePaymentsAnalytics } from "./usePaymentsAnalytics";

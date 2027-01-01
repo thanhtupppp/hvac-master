@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../screens/onboarding/onboarding_screen.dart';
 import '../../screens/login/login_screen.dart';
+import '../../screens/login/register_screen.dart';
 import '../../screens/home/home_screen.dart';
 import '../../screens/guide/guide_list_screen.dart';
 import '../../screens/guide/guide_detail_screen.dart';
@@ -47,6 +48,7 @@ class AppRoutes {
   static const String initial = '/';
   static const String onboarding = '/onboarding';
   static const String login = '/login';
+  static const String register = '/register';
   static const String home = '/home';
   static const String brandList = '/brand-list';
   static const String guideList = '/guide-list';
@@ -93,6 +95,8 @@ class AppRoutes {
         return MaterialPageRoute(builder: (_) => const OnboardingScreen());
       case login:
         return MaterialPageRoute(builder: (_) => const LoginScreen());
+      case register:
+        return MaterialPageRoute(builder: (_) => const RegisterScreen());
       case home:
         return MaterialPageRoute(builder: (_) => const HomeScreen());
       case profile:
