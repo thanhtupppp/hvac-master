@@ -36,6 +36,7 @@ export default function UsersPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [vipDurationDays, setVipDurationDays] = useState<number>(30);
 
   const { users, total, isLoading, error, refetch, updateUser } = useUsers({ filter, search });
 
@@ -53,7 +54,7 @@ export default function UsersPage() {
       if (currentVip) {
         await updateUser(uid, { isPremium: false });
       } else {
-        await updateUser(uid, { isPremium: true, premiumDays: 30 });
+        await updateUser(uid, { isPremium: true, premiumDays: vipDurationDays });
       }
     } catch (err: any) {
       alert("Lỗi: " + err.message);
@@ -76,12 +77,27 @@ export default function UsersPage() {
 
   return (
     <>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-3xl font-bold tracking-tight">Quản lý người dùng</h2>
-        <Button variant="outline" size="sm" onClick={refetch} disabled={isLoading}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? "animate-spin" : ""}`} />
-          Làm mới
-        </Button>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-xs">
+            <span className="text-muted-foreground">Thời hạn khi cấp VIP:</span>
+            <select
+              value={vipDurationDays}
+              onChange={(e) => setVipDurationDays(Number(e.target.value))}
+              className="bg-transparent font-semibold text-[#38BDF8] focus:outline-none cursor-pointer"
+            >
+              <option value={30} className="bg-[#1F222A] text-white">30 ngày (1 tháng)</option>
+              <option value={90} className="bg-[#1F222A] text-white">90 ngày (3 tháng)</option>
+              <option value={365} className="bg-[#1F222A] text-white">365 ngày (1 năm)</option>
+              <option value={3650} className="bg-[#1F222A] text-white">Trọn đời (10 năm)</option>
+            </select>
+          </div>
+          <Button variant="outline" size="sm" onClick={refetch} disabled={isLoading}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? "animate-spin" : ""}`} />
+            Làm mới
+          </Button>
+        </div>
       </div>
 
       {/* Stats cards */}
@@ -220,14 +236,14 @@ export default function UsersPage() {
                             variant={user.isPremium ? "outline" : "default"}
                             disabled={actionLoading === user.uid}
                             onClick={() => handleToggleVip(user.uid, user.isPremium)}
-                            title={user.isPremium ? "Thu hồi VIP" : "Cấp VIP 30 ngày"}
+                            title={user.isPremium ? "Thu hồi VIP" : `Cấp VIP ${vipDurationDays === 3650 ? "Trọn đời" : `${vipDurationDays} ngày`}`}
                           >
                             {actionLoading === user.uid ? (
                               <RefreshCw className="h-3 w-3 animate-spin" />
                             ) : user.isPremium ? (
                               <><ShieldOff className="h-3 w-3 mr-1" />Thu hồi</>
                             ) : (
-                              <><Crown className="h-3 w-3 mr-1" />Cấp VIP</>
+                              <><Crown className="h-3 w-3 mr-1" />Cấp VIP ({vipDurationDays === 3650 ? "Trọn đời" : `${vipDurationDays}d`})</>
                             )}
                           </Button>
                           <Button

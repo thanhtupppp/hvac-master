@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePlans } from "@/hooks";
+import PaymentConfigCard from "@/components/PaymentConfigCard";
 import type {
   SubscriptionPlan,
   PlanInterval,
@@ -137,6 +138,7 @@ export default function PlansPage() {
 
   return (
     <>
+      <PaymentConfigCard />
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">

@@ -18,11 +18,9 @@ const updateUserSchema = z
   })
   .refine(
     (v) => {
-      // Grant requires explicitly-set future premiumExpiry.
-      // Without this, a caller could flip isPremium=true and leave a stale
-      // (or absent) premiumExpiry — producing a "VIP with no expiry" state
-      // that can never be revoked by the cron and never matches an isPremium=true query.
+      // Grant requires either premiumDays or an explicitly-set future premiumExpiry.
       if (v.isPremium === true) {
+        if (v.premiumDays !== undefined) return true;
         if (!v.premiumExpiry) return false;
         const t = new Date(v.premiumExpiry).getTime();
         return Number.isFinite(t) && t > Date.now();

@@ -29,7 +29,7 @@ export function useUsers({ filter = "all", search = "", limit = 100 }: UseUsersO
       });
       if (!res.ok) throw new Error("Không thể tải danh sách người dùng.");
       const data = await res.json();
-      setUsers(data.users || []);
+      setUsers(data.data || data.users || []);
       setTotal(data.total || 0);
     } catch (err: any) {
       setError(err.message);
