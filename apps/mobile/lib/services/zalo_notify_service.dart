@@ -55,6 +55,7 @@ class ZaloNotifyService {
   static Future<bool> notifyVipRequest({
     required String planName,
     required int amountVnd,
+    required int durationDays,
     required String transferContent,
   }) async {
     try {
@@ -75,6 +76,7 @@ class ZaloNotifyService {
               'platform': _platformLabel,
               'planName': planName,
               'amountVnd': amountVnd,
+              'durationDays': durationDays,
               'transferContent': transferContent,
             }),
           )

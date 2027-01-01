@@ -1,8 +1,10 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { adminDb, requireAdmin } from "@/lib/firebase-admin";
 import {
   DEFAULT_ZALO_BOT_CONFIG,
   getZaloBotConfig,
+  registerZaloWebhook,
   sendZaloBotMessage,
   type ZaloBotConfig,
 } from "@/lib/zalo-bot";
@@ -109,7 +111,7 @@ export async function POST(req: Request) {
 }
 
 /**
- * PUT /api/zalo-bot-config — Send a test message to verify Bot Token & Chat ID.
+ * PUT /api/zalo-bot-config — Send a test message OR register Zalo Webhook (`action: "setWebhook"`).
  */
 export async function PUT(req: Request) {
   try {
@@ -124,12 +126,56 @@ export async function PUT(req: Request) {
     }
 
     const body = (await req.json().catch(() => ({}))) as {
+      action?: "test" | "setWebhook";
       botToken?: string;
       chatIds?: string;
     };
     const existing = await getZaloBotConfig();
 
     const tokenToUse = body.botToken?.trim() || existing.botToken;
+
+    if (body.action === "setWebhook") {
+      if (!tokenToUse) {
+        return NextResponse.json(
+          { error: "Vui lòng nhập Bot Token trước khi đăng ký Webhook." },
+          { status: 400 },
+        );
+      }
+
+      const origin = new URL(req.url).origin;
+      const webhookUrl = `${origin}/api/webhooks/zalo-bot`;
+      const secretToken =
+        existing.webhookSecret || crypto.randomBytes(16).toString("hex");
+
+      const reg = await registerZaloWebhook({
+        botToken: tokenToUse,
+        webhookUrl,
+        secretToken,
+      });
+
+      if (!reg.ok) {
+        return NextResponse.json(
+          { error: reg.error || "Đăng ký Webhook Zalo thất bại." },
+          { status: 400 },
+        );
+      }
+
+      await adminDb.collection("app_config").doc("zalo_bot").set(
+        {
+          botToken: tokenToUse,
+          webhookSecret: secretToken,
+          webhookUrl,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true },
+      );
+
+      return NextResponse.json({
+        success: true,
+        webhookUrl,
+      });
+    }
+
     const chatIdsToUse = body.chatIds?.trim() || existing.chatIds;
 
     if (!tokenToUse || !chatIdsToUse) {

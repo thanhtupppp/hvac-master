@@ -29,6 +29,7 @@ interface NotifyPayload {
   platform?: string;
   planName?: string;
   amountVnd?: number;
+  durationDays?: number;
   transferContent?: string;
 }
 
@@ -101,6 +102,11 @@ export async function POST(req: Request) {
 
     const planName = (body.planName || "Gói VIP").slice(0, 80);
     const transferContent = (body.transferContent || "—").slice(0, 120);
+    const days =
+      body.durationDays && Number.isFinite(body.durationDays) && body.durationDays > 0
+        ? Math.round(body.durationDays)
+        : 30;
+    const approveTarget = decoded.email || decoded.uid;
 
     const text = [
       "💳 YÊU CẦU NÂNG CẤP VIP — 1FIX",
@@ -111,7 +117,9 @@ export async function POST(req: Request) {
       `📝 Nội dung CK: ${transferContent}`,
       `📱 Nền tảng: ${platform}`,
       `🕒 Lúc: ${nowText}`,
-      "👉 Duyệt nhanh: https://admin.1fix.io.vn/users",
+      "",
+      "👉 Gửi lại lệnh dưới để duyệt VIP ngay:",
+      `/vip ${approveTarget} ${days >= 3650 ? "trondoi" : days}`,
     ].join("\n");
 
     const result = await sendZaloBotMessage({ text });

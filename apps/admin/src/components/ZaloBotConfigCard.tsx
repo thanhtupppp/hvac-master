@@ -17,6 +17,7 @@ import {
   ChevronDown,
   ChevronUp,
   Search,
+  Webhook,
 } from "lucide-react";
 
 export default function ZaloBotConfigCard() {
@@ -25,6 +26,8 @@ export default function ZaloBotConfigCard() {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [detecting, setDetecting] = useState(false);
+  const [settingWebhook, setSettingWebhook] = useState(false);
+  const [webhookUrl, setWebhookUrl] = useState("");
 
   const [enabled, setEnabled] = useState(false);
   const [botToken, setBotToken] = useState("");
@@ -57,6 +60,7 @@ export default function ZaloBotConfigCard() {
         setNotifyNewUser(data.config.notifyNewUser !== false);
         setNotifyVipRequest(data.config.notifyVipRequest !== false);
         setNotifyVipGranted(data.config.notifyVipGranted !== false);
+        setWebhookUrl(data.config.webhookUrl || "");
       }
     } catch {
       // ignore
@@ -165,6 +169,45 @@ export default function ZaloBotConfigCard() {
       });
     } finally {
       setDetecting(false);
+    }
+  };
+
+  const handleSetWebhook = async () => {
+    setSettingWebhook(true);
+    setFeedback(null);
+    try {
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) throw new Error("Vui lòng đăng nhập lại.");
+
+      const res = await fetch("/api/zalo-bot-config", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          action: "setWebhook",
+          botToken: botToken.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Đăng ký Webhook thất bại.");
+
+      setWebhookUrl(data.webhookUrl || "");
+      setFeedback({
+        type: "success",
+        text: `Đã bật duyệt VIP trực tiếp từ Zalo! Bạn có thể nhắn "/help" hoặc "/vip email 30" cho Bot ngay bây giờ.`,
+      });
+    } catch (error: unknown) {
+      setFeedback({
+        type: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Đăng ký Webhook Zalo thất bại.",
+      });
+    } finally {
+      setSettingWebhook(false);
     }
   };
 
@@ -365,12 +408,45 @@ export default function ZaloBotConfigCard() {
                 </div>
               </div>
 
+              <div className="rounded-xl border border-border bg-[#181A20] p-3.5 text-xs text-muted-foreground space-y-1">
+                <div className="font-semibold text-white">
+                  Lệnh duyệt VIP trực tiếp trong chat Zalo (sau khi bấm Bật Webhook):
+                </div>
+                <div>
+                  • <code className="text-[#38BDF8]">/vip email@gmail.com 30</code> (hoặc <code>90</code>, <code>365</code>, <code>trondoi</code>) — Kích hoạt / gia hạn VIP ngay lập tức
+                </div>
+                <div>
+                  • <code className="text-[#38BDF8]">/unvip email@gmail.com</code> — Thu hồi VIP &nbsp;|&nbsp; <code className="text-[#38BDF8]">/check email@gmail.com</code> — Xem hạn VIP
+                </div>
+                {webhookUrl && (
+                  <div className="text-emerald-400 pt-1">
+                    ✓ Webhook đang trỏ về: <code>{webhookUrl}</code>
+                  </div>
+                )}
+              </div>
+
               <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-border">
                 <Button
                   type="button"
                   variant="outline"
+                  onClick={handleSetWebhook}
+                  disabled={settingWebhook || testing || saving}
+                  className="border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10"
+                >
+                  {settingWebhook ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Webhook className="h-4 w-4" />
+                  )}
+                  {settingWebhook
+                    ? "Đang bật Webhook..."
+                    : "Bật duyệt VIP qua Zalo"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
                   onClick={handleTestSend}
-                  disabled={testing || saving}
+                  disabled={testing || saving || settingWebhook}
                   className="border-border"
                 >
                   {testing ? (

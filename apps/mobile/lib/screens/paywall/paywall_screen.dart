@@ -116,9 +116,17 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     }
 
     setState(() => _isNotifyingVip = true);
+    final days = plan.durationDays ??
+        switch (plan.interval) {
+          PlanInterval.monthly => 30,
+          PlanInterval.quarterly => 90,
+          PlanInterval.yearly => 365,
+          PlanInterval.lifetime => 3650,
+        };
     final ok = await ZaloNotifyService.notifyVipRequest(
       planName: plan.name,
       amountVnd: plan.priceVND,
+      durationDays: days,
       transferContent: _buildTransferContent(plan),
     );
     if (!mounted) return;

@@ -3,7 +3,9 @@ import { adminDb } from "@/lib/firebase-admin";
 export interface ZaloBotConfig {
   enabled: boolean;
   botToken: string;
-  chatIds: string; // Một hoặc nhiều chat_id, cách nhau bằng dấu phẩy
+  chatIds: string; // Một hoặc nhiều chat_id Admin, cách nhau bằng dấu phẩy
+  webhookSecret?: string; // Secret token xác thực webhook từ Zalo Bot Platform
+  webhookUrl?: string;
   notifyNewUser: boolean;
   notifyVipRequest: boolean;
   notifyVipGranted: boolean;
@@ -14,10 +16,19 @@ export const DEFAULT_ZALO_BOT_CONFIG: ZaloBotConfig = {
   enabled: false,
   botToken: "",
   chatIds: "",
+  webhookSecret: "",
+  webhookUrl: "",
   notifyNewUser: true,
   notifyVipRequest: true,
   notifyVipGranted: true,
 };
+
+export function parseChatIds(chatIds: string): string[] {
+  return (chatIds || "")
+    .split(/[,\n;\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
 
 export async function getZaloBotConfig(): Promise<ZaloBotConfig> {
   try {
@@ -52,10 +63,7 @@ export async function sendZaloBotMessage(params: {
   }
 
   const token = config.botToken.trim();
-  const chatIdList = config.chatIds
-    .split(/[,\n;\s]+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const chatIdList = parseChatIds(config.chatIds);
 
   if (!token || chatIdList.length === 0) {
     return {
@@ -101,4 +109,38 @@ export async function sendZaloBotMessage(params: {
     sentCount,
     error: sentCount > 0 ? undefined : lastError,
   };
+}
+
+export async function registerZaloWebhook(params: {
+  botToken: string;
+  webhookUrl: string;
+  secretToken: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const endpoint = `https://bot-api.zapps.me/bot${encodeURIComponent(params.botToken.trim())}/setWebhook`;
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        url: params.webhookUrl,
+        secret_token: params.secretToken,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data?.ok === false) {
+      return {
+        ok: false,
+        error:
+          data?.description ||
+          data?.message ||
+          `setWebhook trả về HTTP ${res.status}`,
+      };
+    }
+    return { ok: true };
+  } catch (err: unknown) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Lỗi gọi setWebhook.",
+    };
+  }
 }
