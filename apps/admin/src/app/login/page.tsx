@@ -21,12 +21,11 @@ import {
 import { auth } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { Eye, EyeOff, ShieldCheck, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import Image from "next/image";
 
-// Hoist Google provider to module level to avoid re-initializing on every click
 const googleProvider = new GoogleAuthProvider();
 
-// Generic error message to prevent user enumeration attacks
 const GENERIC_LOGIN_ERROR = "Email hoặc mật khẩu không đúng.";
 const GENERIC_RESET_ERROR =
   "Nếu email tồn tại trong hệ thống, liên kết khôi phục đã được gửi.";
@@ -82,7 +81,6 @@ export default function LoginPage() {
 
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      // AuthContext will handle session persistence and redirect
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code ?? "";
       setError(getFirebaseErrorMessage(code));
@@ -96,8 +94,6 @@ export default function LoginPage() {
     setIsGoogleLoading(true);
     try {
       await signInWithPopup(auth, googleProvider);
-      // AuthContext will handle admin verification and redirect if needed
-      // User sees loading spinner at top of page while checking admin status
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code ?? "";
       setError(getFirebaseErrorMessage(code));
@@ -118,19 +114,17 @@ export default function LoginPage() {
       await sendPasswordResetEmail(auth, email);
       setError(GENERIC_RESET_ERROR);
     } catch {
-      // Always show generic message to prevent email enumeration
       setError(GENERIC_RESET_ERROR);
     } finally {
       setIsEmailLoading(false);
     }
   };
 
-  // Show loading spinner if auth status is checking or user is already verified and redirecting
   if (loading || user) {
     return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-slate-50 dark:bg-slate-900">
+      <div className="flex min-h-screen w-full items-center justify-center bg-[#181A20]">
         <div className="flex flex-col items-center gap-4">
-          <Loader2 className="h-8 w-8 animate-spin text-green-500" />
+          <Loader2 className="h-8 w-8 animate-spin text-[#38BDF8]" />
           <p className="text-sm text-muted-foreground animate-pulse">
             Đang xác thực quyền truy cập...
           </p>
@@ -140,11 +134,10 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="grid lg:grid-cols-2 min-h-screen w-full bg-slate-50 dark:bg-slate-900 transition-colors duration-300">
-      {/* Cột trái: HVAC Pro branding - chỉ Desktop */}
-      <div className="hidden lg:flex flex-col justify-between p-12 bg-slate-950 text-white relative overflow-hidden">
+    <div className="grid lg:grid-cols-2 min-h-screen w-full bg-[#181A20]">
+      {/* Cột trái: 1Fix Branding */}
+      <div className="hidden lg:flex flex-col justify-between p-12 bg-custom-gradient border-r border-border text-white relative overflow-hidden">
         <div className="absolute inset-0 opacity-10">
-          {/* Lưới SVG quạt gió cách điệu */}
           <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <pattern
@@ -165,49 +158,75 @@ export default function LoginPage() {
           </svg>
         </div>
 
-        <div className="z-10 flex items-center gap-3 font-bold text-2xl text-green-500">
-          <div className="h-10 w-10 rounded-lg bg-green-500/10 border border-green-500/30 flex items-center justify-center">
-            <ShieldCheck className="h-6 w-6 text-green-500" />
+        <div className="z-10 flex items-center gap-3">
+          <div className="relative h-12 w-12 overflow-hidden rounded-2xl border border-border bg-[#181A20] shadow-lg shadow-[#0369A1]/20">
+            <Image
+              src="/logo-1fix.png"
+              alt="1Fix"
+              fill
+              sizes="48px"
+              className="object-cover"
+            />
           </div>
-          <span>HVAC Pro Admin</span>
+          <div>
+            <div className="font-bold text-2xl tracking-tight text-white">
+              1Fix <span className="text-[#38BDF8]">Admin</span>
+            </div>
+            <div className="text-xs text-muted-foreground">admin.1fix.io.vn</div>
+          </div>
         </div>
 
         <div className="z-10 space-y-4">
-          <h1 className="text-4xl font-extrabold tracking-tight font-mono">
-            Hệ thống Quản trị Tra cứu Kỹ thuật
+          <h1 className="text-4xl font-extrabold tracking-tight leading-tight">
+            Hệ thống Quản trị
+            <br />
+            <span className="text-[#38BDF8]">Tra cứu Kỹ thuật HVAC</span>
           </h1>
-          <p className="text-slate-400 text-lg max-w-md">
-            Công cụ quản lý bài viết hướng dẫn mã lỗi, sơ đồ mạch điện và tài
-            liệu sửa chữa điện lạnh đa ngôn ngữ tích hợp AI.
+          <p className="text-muted-foreground text-base max-w-md leading-relaxed">
+            Quản lý mã lỗi điều hòa, sơ đồ mạch điện, tài liệu sửa chữa đa ngôn
+            ngữ, đồng bộ dữ liệu CDN và phát hành bản cập nhật 1Fix.
           </p>
         </div>
 
-        <div className="z-10 text-xs text-slate-500">
-          © 2026 HVAC Pro. Đã đăng ký bản quyền.
+        <div className="z-10 text-xs text-muted-foreground">
+          © 2026 1Fix (1fix.io.vn). Hệ thống quản trị nội bộ.
         </div>
       </div>
 
       {/* Cột phải: Card đăng nhập */}
       <div className="flex items-center justify-center p-8">
-        <Card className="w-full max-w-md border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-950/70 backdrop-blur-md shadow-xl transition-all duration-300">
+        <Card className="w-full max-w-md border border-border bg-card shadow-2xl">
           <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Đăng nhập hệ thống
+            <div className="flex lg:hidden items-center gap-2.5 mb-2">
+              <div className="relative h-9 w-9 overflow-hidden rounded-xl border border-border bg-[#181A20]">
+                <Image
+                  src="/logo-1fix.png"
+                  alt="1Fix"
+                  fill
+                  sizes="36px"
+                  className="object-cover"
+                />
+              </div>
+              <span className="font-bold text-lg text-white">
+                1Fix <span className="text-[#38BDF8]">Admin</span>
+              </span>
+            </div>
+            <CardTitle className="text-2xl font-bold tracking-tight text-white">
+              Đăng nhập quản trị
             </CardTitle>
-            <CardDescription className="text-slate-500 dark:text-slate-400">
-              Hãy lựa chọn phương thức đăng nhập bên dưới.
+            <CardDescription className="text-muted-foreground">
+              Sử dụng tài khoản Quản trị viên được cấp quyền.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* Đăng nhập nhanh Google */}
             <Button
               variant="outline"
-              className="w-full flex items-center justify-center gap-2 h-10 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="w-full flex items-center justify-center gap-2 h-11 rounded-full border-border bg-[#181A20] text-white hover:bg-secondary"
               onClick={handleGoogleLogin}
               disabled={isLoading}
             >
               {isGoogleLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin text-slate-500" />
+                <Loader2 className="h-4 w-4 animate-spin text-[#38BDF8]" />
               ) : (
                 <svg className="h-5 w-5" viewBox="0 0 24 24">
                   <path
@@ -236,27 +255,26 @@ export default function LoginPage() {
 
             <div className="relative flex items-center justify-center">
               <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-slate-200 dark:border-slate-800" />
+                <span className="w-full border-t border-border" />
               </div>
-              <span className="relative px-3 bg-white dark:bg-slate-950 text-xs text-slate-500 uppercase">
+              <span className="relative px-3 bg-card text-xs text-muted-foreground uppercase">
                 Hoặc bằng email
               </span>
             </div>
 
-            {/* Form Đăng nhập Email */}
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <Input
                   id="email"
-                  placeholder="admin@example.com"
+                  placeholder="admin@1fix.io.vn"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
                   autoFocus
-                  className="border-slate-200 dark:border-slate-800 dark:bg-slate-900"
+                  className="h-11 bg-[#181A20] border-border"
                   disabled={isLoading}
                 />
               </div>
@@ -266,7 +284,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={handleForgotPassword}
-                    className="text-xs text-green-600 hover:text-green-500 hover:underline bg-transparent border-none cursor-pointer focus:outline-none"
+                    className="text-xs text-[#38BDF8] hover:underline bg-transparent border-none cursor-pointer focus:outline-none"
                   >
                     Quên mật khẩu?
                   </button>
@@ -280,14 +298,14 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     autoComplete="current-password"
-                    className="border-slate-200 dark:border-slate-800 dark:bg-slate-900 pr-10"
+                    className="h-11 bg-[#181A20] border-border pr-10"
                     disabled={isLoading}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-300"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-white"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -297,20 +315,20 @@ export default function LoginPage() {
                   </button>
                 </div>
               </div>
-              {error && <p className="text-sm text-red-500">{error}</p>}
+              {error && <p className="text-sm text-[#F87171]">{error}</p>}
 
               <Button
                 type="submit"
-                className="w-full h-10 mt-2 bg-green-600 hover:bg-green-500 text-white font-semibold transition-colors duration-300"
+                className="w-full h-11 mt-2 rounded-full bg-primary hover:bg-[#0284C7] text-white font-semibold shadow-lg shadow-primary/25 transition-all"
                 disabled={isLoading}
               >
                 {isEmailLoading ? "Đang xử lý..." : "Đăng nhập bằng Email"}
               </Button>
             </form>
           </CardContent>
-          <CardFooter className="flex justify-center border-t border-slate-100 dark:border-slate-900 py-4">
-            <p className="text-xs text-slate-400 dark:text-slate-500 text-center">
-              Quyền truy cập hạn chế chỉ dành cho Quản trị viên HVAC Pro.
+          <CardFooter className="flex justify-center border-t border-border py-4">
+            <p className="text-xs text-muted-foreground text-center">
+              Quyền truy cập hạn chế chỉ dành cho Quản trị viên 1Fix.
             </p>
           </CardFooter>
         </Card>

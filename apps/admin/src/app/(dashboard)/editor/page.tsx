@@ -66,7 +66,7 @@ const defaultModels = [
   { id: "openai/gpt-oss-20b:free", name: "OpenAI: GPT OSS 20B (Free)" },
 ];
 
-const editorLanguages = [
+const languages = [
   { code: "en", name: "Tiếng Anh" },
   { code: "ko", name: "Tiếng Hàn" },
   { code: "ja", name: "Tiếng Nhật" },

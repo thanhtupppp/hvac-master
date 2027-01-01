@@ -47,9 +47,9 @@ async function logout() {
   }
 }
 
-async function persistSessionCookie(uid: string): Promise<boolean> {
+async function persistSessionCookie(): Promise<boolean> {
   if (typeof window === "undefined") return false;
-  const idToken = await window.auth?.currentUser?.getIdToken?.();
+  const idToken = await auth.currentUser?.getIdToken?.();
   if (!idToken) return false;
   try {
     const res = await fetch("/api/admin/session", {
@@ -97,7 +97,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           const adminDoc = await getDoc(doc(db, "admins", currentUser.uid));
           if (adminDoc.exists()) {
             setUser(currentUser);
-            await persistSessionCookie(currentUser.uid);
+            await persistSessionCookie();
           } else {
             setUser(null);
             await clearSessionCookie();

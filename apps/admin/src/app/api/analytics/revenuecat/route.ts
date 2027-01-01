@@ -174,6 +174,7 @@ async function fetchRevenueCatAnalytics(
       // Skip if this subscription doesn't have vip entitlement
       if (!sub.entitlement_ids?.includes("vip")) continue;
 
+      const pid = subInfo.product_identifier;
       const expiry = subInfo.auto_expiry_date_ms;
       const isActive = expiry == null || expiry > now;
       const isTrial =
@@ -194,7 +195,6 @@ async function fetchRevenueCatAnalytics(
       if (isGrace) gracePeriodCount++;
 
       // Track by product
-      const pid = subInfo.product_identifier;
       if (!productRevenue[pid])
         productRevenue[pid] = { count: 0, revenueCents: 0 };
       productRevenue[pid].count++;

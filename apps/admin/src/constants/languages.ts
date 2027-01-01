@@ -1,9 +1,9 @@
-interface LanguageOption {
+export interface LanguageOption {
   code: string;
   name: string;
 }
 
-const SUPPORTED_LANGUAGES: LanguageOption[] = [
+export const SUPPORTED_LANGUAGES: LanguageOption[] = [
   { code: "en", name: "Tiếng Anh" },
   { code: "ko", name: "Tiếng Hàn" },
   { code: "ja", name: "Tiếng Nhật" },
