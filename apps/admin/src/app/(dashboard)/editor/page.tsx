@@ -34,19 +34,10 @@ import {
   Image as ImageIcon,
   FileText,
   Video,
-  Globe,
-  Loader2,
 } from "lucide-react";
 import Image from "next/image";
 import { useR2Upload } from "@/hooks";
 import { publishCatalogToCdn } from "@/lib/publish-catalog";
-
-interface TranslatedContent {
-  title: string;
-  causes: string;
-  steps: string;
-  notes: string;
-}
 
 const defaultModels = [
   { id: "google/gemini-2.5-flash", name: "Google: Gemini 2.5 Flash" },
@@ -66,19 +57,6 @@ const defaultModels = [
   { id: "openai/gpt-oss-20b:free", name: "OpenAI: GPT OSS 20B (Free)" },
 ];
 
-const languages = [
-  { code: "en", name: "Tiếng Anh" },
-  { code: "ko", name: "Tiếng Hàn" },
-  { code: "ja", name: "Tiếng Nhật" },
-  { code: "zh", name: "Tiếng Trung" },
-  { code: "km", name: "Tiếng Khmer" },
-  { code: "lo", name: "Tiếng Lào" },
-  { code: "hi", name: "Tiếng Hindi" },
-  { code: "es", name: "Tiếng Tây Ban Nha" },
-  { code: "fr", name: "Tiếng Pháp" },
-  { code: "de", name: "Tiếng Đức" },
-];
-
 function EditorContent() {
   const [title, setTitle] = useState("");
   const [causes, setCauses] = useState("");
@@ -94,10 +72,6 @@ function EditorContent() {
   const [brands, setBrands] = useState<{ id: string; name: string }[]>([]);
   const [brand, setBrand] = useState("");
   const [isPremium, setIsPremium] = useState(false);
-  const [translations, setTranslations] = useState<
-    Record<string, TranslatedContent>
-  >({});
-  const [previewLang, setPreviewLang] = useState("en");
   const [isSaving, setIsSaving] = useState(false);
 
   const { isUploading: isUploadingImage, uploadFile: uploadImage } =
@@ -126,7 +100,6 @@ function EditorContent() {
   const [isLoadingCats, setIsLoadingCats] = useState(true);
   const [isLoadingBrands, setIsLoadingBrands] = useState(true);
   const [statusText, setStatusText] = useState("");
-  const [translatingLang, setTranslatingLang] = useState<string | null>(null);
 
   const [selectedModel, setSelectedModel] = useState("google/gemini-2.5-flash");
   const [modelsList, setModelsList] = useState<{ id: string; name: string }[]>(
@@ -336,7 +309,6 @@ function EditorContent() {
             setCategory(data.category || "");
             setBrand(data.brand || "");
             setIsPremium(data.isPremium || false);
-            setTranslations(data.translations || {});
           } else {
             alert("Không tìm thấy bài viết này!");
             window.location.replace("/articles");
@@ -494,7 +466,7 @@ function EditorContent() {
     }
   };
 
-  const handleSave = async (shouldTranslate: boolean) => {
+  const handleSave = async () => {
     if (!title || (!causes && !steps && !notes)) {
       alert(
         "Vui lòng nhập tiêu đề và ít nhất một phần nội dung (Nguyên nhân/Khắc phục/Lưu ý).",
@@ -514,64 +486,6 @@ function EditorContent() {
 
     setIsSaving(true);
     try {
-      let updatedTranslations = { ...translations };
-
-      // Re-translate using AI if requested
-      if (shouldTranslate) {
-        const currentTranslations: Record<string, TranslatedContent> = {};
-        setStatusText("Đang bắt đầu dịch thuật đa ngôn ngữ...");
-
-        const chunkSize = 3;
-        for (let i = 0; i < languages.length; i += chunkSize) {
-          const chunk = languages.slice(i, i + chunkSize);
-          const chunkNames = chunk.map((l) => l.name).join(", ");
-          setStatusText(
-            `Đang dịch sang: ${chunkNames} (${Math.min(i + chunkSize, languages.length)}/${languages.length})...`,
-          );
-
-          const promises = chunk.map(async (lang) => {
-            const translateRes = await fetch("/api/translate", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                title,
-                causes,
-                steps,
-                notes,
-                aiModel: getActiveModel(),
-                targetLang: lang.code,
-              }),
-            });
-
-            const responseData = await translateRes.json().catch(() => ({}));
-            if (!translateRes.ok) {
-              throw new Error(
-                responseData.error || `Dịch thuật sang ${lang.name} thất bại.`,
-              );
-            }
-
-            return { code: lang.code, data: responseData };
-          });
-
-          const results = await Promise.allSettled(promises);
-
-          // Verify if any translation failed
-          for (const result of results) {
-            if (result.status === "rejected") {
-              throw new Error(
-                result.reason.message ||
-                  "Quá trình dịch thuật song song gặp lỗi.",
-              );
-            } else {
-              const { code, data } = result.value;
-              currentTranslations[code] = data;
-            }
-          }
-        }
-
-        updatedTranslations = currentTranslations;
-      }
-
       // Save to Firestore
       setStatusText("Đang lưu vào cơ sở dữ liệu...");
       const articleData = {
@@ -582,7 +496,6 @@ function EditorContent() {
         imageUrl: imageUrl,
         pdfUrl: pdfUrl,
         videoUrl: videoUrl,
-        translations: updatedTranslations,
         category: category,
         brand: brand,
         isPremium: isPremium,
@@ -626,112 +539,6 @@ function EditorContent() {
     }
   };
 
-  const translateSingleLanguage = async (
-    langCode: string,
-    showSuccessAlert = true,
-  ) => {
-    if (!title || (!causes && !steps && !notes)) {
-      alert(
-        "Vui lòng nhập tiêu đề và ít nhất một phần nội dung Tiếng Việt trước khi dịch.",
-      );
-      return false;
-    }
-
-    const langName =
-      languages.find((l) => l.code === langCode)?.name || langCode;
-    setTranslatingLang(langCode);
-    setStatusText(`Đang dịch sang ${langName}...`);
-    try {
-      const idToken = await auth.currentUser?.getIdToken();
-      const translateRes = await fetch("/api/translate", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({
-          title,
-          causes,
-          steps,
-          notes,
-          aiModel: getActiveModel(),
-          targetLang: langCode,
-        }),
-      });
-
-      const responseData = await translateRes.json().catch(() => ({}));
-      if (!translateRes.ok) {
-        throw new Error(
-          responseData.error || `Dịch thuật sang ${langName} thất bại.`,
-        );
-      }
-
-      // Cập nhật state cục bộ
-      const updatedTranslations = {
-        ...translations,
-        [langCode]: responseData,
-      };
-      setTranslations(updatedTranslations);
-
-      // Nếu bài viết đã tồn tại trên Firestore (articleId có giá trị), lưu luôn vào DB
-      if (articleId) {
-        const docRef = doc(db, "articles", articleId);
-        await updateDoc(docRef, {
-          [`translations.${langCode}`]: responseData,
-          updatedAt: serverTimestamp(),
-        });
-      }
-
-      if (showSuccessAlert) {
-        alert(`Dịch sang ${langName} thành công và đã tự động lưu!`);
-      }
-      return true;
-    } catch (err: any) {
-      console.error(err);
-      alert(`Lỗi khi dịch sang ${langName}: ` + err.message);
-      return false;
-    } finally {
-      setTranslatingLang(null);
-      setStatusText("");
-    }
-  };
-
-  const translateAllLanguages = async (onlyMissing = false) => {
-    if (!title || (!causes && !steps && !notes)) {
-      alert(
-        "Vui lòng nhập tiêu đề và ít nhất một phần nội dung Tiếng Việt trước khi dịch.",
-      );
-      return;
-    }
-
-    const targetLangs = onlyMissing
-      ? languages.filter((l) => !translations[l.code])
-      : languages;
-
-    if (targetLangs.length === 0) {
-      alert("Tất cả các ngôn ngữ đã được dịch.");
-      return;
-    }
-
-    let successCount = 0;
-    let failCount = 0;
-
-    const results = await Promise.all(
-      targetLangs.map((lang) => translateSingleLanguage(lang.code, false)),
-    );
-    for (const success of results) {
-      if (success) {
-        successCount++;
-      } else {
-        failCount++;
-      }
-    }
-
-    alert(
-      `Hoàn thành tiến trình dịch thuật!\n- Thành công: ${successCount}/${targetLangs.length}\n- Thất bại: ${failCount} (bạn có thể bấm dịch lại riêng các tiếng bị lỗi)`,
-    );
-  };
-
   return (
     <>
       <div className="flex items-center justify-between mb-6">
@@ -753,7 +560,7 @@ function EditorContent() {
           </Button>
 
           <Button
-            onClick={() => handleSave(false)}
+            onClick={handleSave}
             disabled={
               isSaving ||
               isGeneratingAll ||
@@ -900,109 +707,6 @@ function EditorContent() {
                   onChange={(e) => setNotes(e.target.value)}
                 />
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Translation Preview Card */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <CardTitle className="text-lg font-bold">
-                Xem trước bản dịch đa ngôn ngữ
-              </CardTitle>
-              <div className="w-45">
-                <Select
-                  value={previewLang}
-                  onValueChange={(val) => setPreviewLang(val || "en")}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Chọn ngôn ngữ" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {languages.map((lang) => (
-                      <SelectItem key={lang.code} value={lang.code}>
-                        {lang.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {translations[previewLang] ? (
-                <div className="space-y-4">
-                  {/* Translated Title */}
-                  <div className="space-y-2">
-                    <Label>
-                      Tiêu đề (
-                      {languages.find((l) => l.code === previewLang)?.name})
-                    </Label>
-                    <Input
-                      value={translations[previewLang]?.title || ""}
-                      readOnly
-                      className="bg-gray-50 dark:bg-gray-800 border-gray-200 font-medium"
-                    />
-                  </div>
-
-                  {/* Translated Causes */}
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="previewCauses"
-                      className="text-sm font-medium text-orange-600 dark:text-orange-400"
-                    >
-                      Nguyên nhân (
-                      {languages.find((l) => l.code === previewLang)?.name})
-                    </label>
-                    <textarea
-                      id="previewCauses"
-                      className="w-full h-24 border rounded-md p-4 bg-gray-50 dark:bg-gray-800 border-gray-200 resize-none focus:outline-none font-mono text-sm"
-                      value={translations[previewLang]?.causes || ""}
-                      readOnly
-                    />
-                  </div>
-
-                  {/* Translated Steps */}
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="previewSteps"
-                      className="text-sm font-medium text-blue-600 dark:text-blue-400"
-                    >
-                      Khắc phục (
-                      {languages.find((l) => l.code === previewLang)?.name})
-                    </label>
-                    <textarea
-                      id="previewSteps"
-                      className="w-full h-32 border rounded-md p-4 bg-gray-50 dark:bg-gray-800 border-gray-200 resize-none focus:outline-none font-mono text-sm"
-                      value={translations[previewLang]?.steps || ""}
-                      readOnly
-                    />
-                  </div>
-
-                  {/* Translated Notes */}
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="previewNotes"
-                      className="text-sm font-medium text-yellow-600 dark:text-yellow-400"
-                    >
-                      Lưu ý (
-                      {languages.find((l) => l.code === previewLang)?.name})
-                    </label>
-                    <textarea
-                      id="previewNotes"
-                      className="w-full h-24 border rounded-md p-4 bg-gray-50 dark:bg-gray-800 border-gray-200 resize-none focus:outline-none font-mono text-sm"
-                      value={translations[previewLang]?.notes || ""}
-                      readOnly
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="py-8 px-4 text-center border-2 border-dashed rounded-md bg-amber-50/20 dark:bg-amber-950/10 border-amber-200 dark:border-amber-900/30 text-amber-600 dark:text-amber-400 text-sm">
-                  Chưa có dữ liệu bản dịch cho ngôn ngữ này. Hãy bấm nút{" "}
-                  <strong className="text-amber-700 dark:text-amber-500">
-                    "Lưu & Dịch lại AI"
-                  </strong>{" "}
-                  ở trên để tạo bản dịch tự động bằng OpenRouter.
-                </div>
-              )}
             </CardContent>
           </Card>
         </div>
@@ -1172,101 +876,6 @@ function EditorContent() {
                   </div>
                 </>
               )}
-            </CardContent>
-          </Card>
-
-          {/* AI Translation Manager Card */}
-          <Card className="border-purple-100 dark:border-purple-900/30">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-md">
-                <Globe className="h-5 w-5 text-purple-600" />
-                Quản lý Dịch thuật AI
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => translateAllLanguages(true)}
-                  disabled={translatingLang !== null || isSaving}
-                  className="text-xs flex-1 h-8 text-purple-600 border-purple-200 hover:bg-purple-50 font-semibold"
-                >
-                  Dịch tiếng chưa có
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => translateAllLanguages(false)}
-                  disabled={translatingLang !== null || isSaving}
-                  className="text-xs flex-1 h-8 text-red-600 border-red-200 hover:bg-red-50 font-semibold"
-                >
-                  Dịch lại toàn bộ
-                </Button>
-              </div>
-
-              <div className="space-y-1.5 max-h-[300px] overflow-y-auto pr-1 border rounded p-2 bg-gray-50/50 dark:bg-gray-950/20">
-                {languages.map((lang) => {
-                  const isTranslated = !!translations[lang.code];
-                  const isActive = translatingLang === lang.code;
-
-                  return (
-                    <div
-                      key={lang.code}
-                      className="flex items-center justify-between py-1.5 border-b last:border-0 border-gray-100 dark:border-gray-800 text-xs"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-gray-700 dark:text-gray-300">
-                          {lang.name}
-                        </span>
-                        {isTranslated ? (
-                          <span className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 px-1.5 py-0.5 rounded text-[10px] font-bold">
-                            Đã dịch
-                          </span>
-                        ) : (
-                          <span className="bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400 px-1.5 py-0.5 rounded text-[10px] font-semibold">
-                            Chưa dịch
-                          </span>
-                        )}
-                      </div>
-
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled={translatingLang !== null || isSaving}
-                        onClick={() => translateSingleLanguage(lang.code, true)}
-                        className={`h-7 px-2.5 text-[11px] font-bold ${
-                          isTranslated
-                            ? "text-gray-500 hover:text-purple-600 hover:bg-purple-50"
-                            : "text-purple-600 hover:bg-purple-50"
-                        }`}
-                      >
-                        {isActive ? (
-                          <Loader2 className="h-3 w-3 animate-spin text-purple-600" />
-                        ) : isTranslated ? (
-                          "Dịch lại"
-                        ) : (
-                          "Dịch"
-                        )}
-                      </Button>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {translatingLang && (
-                <div className="text-[11px] text-blue-600 dark:text-blue-400 animate-pulse text-center font-medium bg-blue-50 dark:bg-blue-950/20 p-2 rounded">
-                  Đang xử lý dịch thuật, vui lòng chờ...
-                </div>
-              )}
-
-              <div className="text-[10px] text-muted-foreground italic leading-relaxed">
-                * Lưu ý: Mỗi ngôn ngữ sẽ được dịch và tự động lưu riêng lẻ trực
-                tiếp vào cơ sở dữ liệu khi hoàn tất. Nếu một ngôn ngữ bị lỗi,
-                tiến trình vẫn tiếp tục và bạn chỉ cần bấm "Dịch lại" ngôn ngữ
-                đó mà không bị tốn thêm token của các ngôn ngữ khác.
-              </div>
             </CardContent>
           </Card>
 

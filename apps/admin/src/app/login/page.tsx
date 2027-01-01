@@ -183,8 +183,8 @@ export default function LoginPage() {
             <span className="text-[#38BDF8]">Tra cứu Kỹ thuật HVAC</span>
           </h1>
           <p className="text-muted-foreground text-base max-w-md leading-relaxed">
-            Quản lý mã lỗi điều hòa, sơ đồ mạch điện, tài liệu sửa chữa đa ngôn
-            ngữ, đồng bộ dữ liệu CDN và phát hành bản cập nhật 1Fix.
+            Quản lý mã lỗi điều hòa, sơ đồ mạch điện, tài liệu sửa chữa điện
+            lạnh, đồng bộ dữ liệu CDN và phát hành bản cập nhật 1Fix.
           </p>
         </div>
 
