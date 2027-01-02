@@ -76,72 +76,6 @@ class PaymentConfig {
 class PlansService {
   final http.Client _client = http.Client();
 
-  static const List<Plan> fallbackPlans = [
-    Plan(
-      id: 'vip_monthly',
-      planCode: 'VIP1M',
-      name: 'Gói 1 Tháng',
-      description: 'Mở khóa toàn bộ mã lỗi & sơ đồ mạch điện',
-      priceVND: 49000,
-      interval: PlanInterval.monthly,
-      durationDays: 30,
-      trialDays: 0,
-      productId: 'vip_monthly',
-      provider: PlanProvider.web,
-      features: [
-        'Tra cứu không giới hạn mã lỗi & sơ đồ mạch VIP',
-        'Xem tài liệu PDF & video hướng dẫn chi tiết',
-        'Đồng bộ trên cả Android & iPhone (1fix.io.vn)',
-      ],
-      isFeatured: false,
-      sortOrder: 1,
-      isActive: true,
-    ),
-    Plan(
-      id: 'vip_quarterly',
-      planCode: 'VIP3M',
-      name: 'Gói 3 Tháng',
-      description: 'Tiết kiệm hơn cho kỹ thuật viên thường xuyên tra cứu',
-      priceVND: 129000,
-      interval: PlanInterval.quarterly,
-      durationDays: 90,
-      trialDays: 0,
-      productId: 'vip_quarterly',
-      provider: PlanProvider.web,
-      features: [
-        'Đầy đủ quyền lợi VIP trong 90 ngày',
-        'Hỗ trợ ưu tiên qua Zalo kỹ thuật',
-        'Đồng bộ trên cả Android & iPhone (1fix.io.vn)',
-      ],
-      isFeatured: true,
-      sortOrder: 2,
-      isActive: true,
-      badge: 'Phổ biến',
-      theme: PlanTheme.gold,
-    ),
-    Plan(
-      id: 'vip_yearly',
-      planCode: 'VIP1Y',
-      name: 'Gói 1 Năm',
-      description: 'Tiết kiệm tối đa — dùng xuyên suốt cả năm',
-      priceVND: 399000,
-      interval: PlanInterval.yearly,
-      durationDays: 365,
-      trialDays: 0,
-      productId: 'vip_yearly',
-      provider: PlanProvider.web,
-      features: [
-        'Đầy đủ quyền lợi VIP trong 365 ngày',
-        'Cập nhật liên tục mã lỗi & sơ đồ đời mới',
-        'Đồng bộ trên cả Android & iPhone (1fix.io.vn)',
-      ],
-      isFeatured: false,
-      sortOrder: 3,
-      isActive: true,
-      badge: 'Tiết kiệm 32%',
-    ),
-  ];
-
   /// Fetch VietQR payment config from Cloudflare CDN (fallback to Firestore).
   Future<PaymentConfig> getPaymentConfig() async {
     try {
@@ -177,7 +111,8 @@ class PlansService {
     return const PaymentConfig();
   }
 
-  /// Fetch active VIP plans from Admin API (fresh, no stale cache) -> Firestore -> fallback defaults.
+  /// Fetch active VIP plans strictly from Admin API (or Firestore fallback).
+  /// Never invents hardcoded plans so Admin and User always stay 100% in sync.
   Future<List<Plan>> getActivePlans() async {
     try {
       final uri = Uri.parse(
@@ -195,7 +130,7 @@ class PlansService {
               .where((p) => p.isActive)
               .toList()
             ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-          if (plans.isNotEmpty) return plans;
+          return plans;
         }
       }
     } catch (e) {
@@ -208,18 +143,16 @@ class PlansService {
           .where('isActive', isEqualTo: true)
           .get()
           .timeout(const Duration(seconds: 8));
-      if (snap.docs.isNotEmpty) {
-        final plans = snap.docs
-            .map((d) => Plan.fromJson({'id': d.id, ...d.data()}))
-            .toList()
-          ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-        if (plans.isNotEmpty) return plans;
-      }
+      final plans = snap.docs
+          .map((d) => Plan.fromJson({'id': d.id, ...d.data()}))
+          .toList()
+        ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+      return plans;
     } catch (e) {
       debugPrint('[PlansService] Firestore plans fetch failed: $e');
     }
 
-    return fallbackPlans;
+    return const [];
   }
 
   void dispose() {

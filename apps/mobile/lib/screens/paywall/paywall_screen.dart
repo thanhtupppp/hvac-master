@@ -69,8 +69,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _plans = PlansService.fallbackPlans;
-        _selectedPlan = _plans.first;
+        _plans = [];
+        _selectedPlan = null;
         _isLoading = false;
       });
     }
@@ -196,7 +196,53 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    ..._plans.map(_buildPlanCard),
+                    if (_plans.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: AppColors.elevated),
+                        ),
+                        child: Column(
+                          children: [
+                            const Icon(
+                              Icons.inventory_2_outlined,
+                              size: 40,
+                              color: AppColors.textSecondary,
+                            ),
+                            const SizedBox(height: 10),
+                            const Text(
+                              'Hiện chưa có gói VIP nào đang mở bán.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.text,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Vui lòng kéo xuống để làm mới hoặc liên hệ Admin qua Zalo để được hỗ trợ nâng cấp.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            if (_paymentConfig.hasZalo) ...[
+                              const SizedBox(height: 14),
+                              PrimaryButton(
+                                label: 'Liên hệ Admin qua Zalo',
+                                trailingIcon: Icons.open_in_new_rounded,
+                                onPressed: _openZalo,
+                              ),
+                            ],
+                          ],
+                        ),
+                      )
+                    else
+                      ..._plans.map(_buildPlanCard),
                     if (_selectedPlan != null) ...[
                       const SizedBox(height: 20),
                       _buildVietQrSection(_selectedPlan!),
