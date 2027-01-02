@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
+  <title>1Fix PDF Viewer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: #181A20;
+      color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    #toolbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 48px;
+      background: #1F222A;
+      border-bottom: 1px solid #35383F;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      z-index: 20;
+    }
+    .group { display: flex; align-items: center; gap: 8px; }
+    button {
+      background: #262A34;
+      color: #FFFFFF;
+      border: 1px solid #35383F;
+      border-radius: 10px;
+      height: 32px;
+      min-width: 34px;
+      padding: 0 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:active { background: #0369A1; }
+    #pageInfo { font-size: 13px; color: #9E9E9E; }
+    #zoomLabel { font-size: 12px; color: #38BDF8; min-width: 44px; text-align: center; }
+    #container {
+      position: absolute;
+      top: 48px; left: 0; right: 0; bottom: 0;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px 12px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .page-wrap {
+      position: relative;
+      background: #FFFFFF;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    canvas { display: block; }
+    .wm-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #status {
+      margin-top: 60px;
+      text-align: center;
+      color: #9E9E9E;
+      font-size: 14px;
+      padding: 0 24px;
+    }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid #35383F;
+      border-top-color: #38BDF8;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 14px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #fallbackFrame {
+      display: none;
+      position: absolute;
+      top: 48px; left: 0; right: 0; bottom: 0;
+      width: 100%; height: calc(100% - 48px);
+      border: none;
+      background: #181A20;
+    }
+  </style>
+</head>
+<body oncontextmenu="return false;">
+  <div id="toolbar">
+    <div class="group">
+      <span id="pageInfo">Đang tải...</span>
+    </div>
+    <div class="group">
+      <button id="zoomOut" title="Thu nhỏ">−</button>
+      <span id="zoomLabel">100%</span>
+      <button id="zoomIn" title="Phóng to">+</button>
+      <button id="zoomFit" title="Vừa màn hình">Vừa</button>
+    </div>
+  </div>
+
+  <div id="container">
+    <div id="status">
+      <div class="spinner"></div>
+      <div>Đang tải tài liệu PDF...</div>
+    </div>
+  </div>
+  <iframe id="fallbackFrame" title="PDF Fallback"></iframe>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const pdfUrl = params.get("url") || "";
+      const wmText = (params.get("wm") || "").trim();
+
+      const container = document.getElementById("container");
+      const statusEl = document.getElementById("status");
+      const pageInfoEl = document.getElementById("pageInfo");
+      const zoomLabel = document.getElementById("zoomLabel");
+      const fallbackFrame = document.getElementById("fallbackFrame");
+
+      if (!pdfUrl) {
+        statusEl.innerHTML = "Không có đường dẫn tài liệu PDF.";
+        return;
+      }
+
+      if (!window.pdfjsLib) {
+        useFallback();
+        return;
+      }
+
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+      let pdfDoc = null;
+      let userZoom = 1.0;
+
+      function useFallback() {
+        container.style.display = "none";
+        fallbackFrame.style.display = "block";
+        pageInfoEl.textContent = "Tài liệu PDF";
+        fallbackFrame.src =
+          "https://docs.google.com/gview?embedded=true&url=" +
+          encodeURIComponent(pdfUrl);
+      }
+
+      function drawWatermark(canvas, text) {
+        if (!text) return;
+        const ctx = canvas.getContext("2d");
+        ctx.save();
+        ctx.fillStyle = "rgba(15, 23, 42, 0.08)";
+        ctx.font = "600 16px sans-serif";
+        const diag = Math.hypot(canvas.width, canvas.height);
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(-Math.PI / 6);
+        for (let y = -diag; y <= diag; y += 160) {
+          for (let x = -diag; x <= diag; x += 260) {
+            ctx.fillText(text, x, y);
+          }
+        }
+        ctx.restore();
+      }
+
+      async function renderAllPages() {
+        if (!pdfDoc) return;
+        container.innerHTML = "";
+        zoomLabel.textContent = Math.round(userZoom * 100) + "%";
+        const maxWidth = Math.max(280, window.innerWidth - 28);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        for (let num = 1; num <= pdfDoc.numPages; num++) {
+          const page = await pdfDoc.getPage(num);
+          const unscaled = page.getViewport({ scale: 1 });
+          const baseScale = maxWidth / unscaled.width;
+          const displayScale = baseScale * userZoom;
+          const viewport = page.getViewport({ scale: displayScale * dpr });
+
+          const wrap = document.createElement("div");
+          wrap.className = "page-wrap";
+          wrap.style.width = Math.round(unscaled.width * displayScale) + "px";
+          wrap.style.height = Math.round(unscaled.height * displayScale) + "px";
+
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(viewport.width);
+          canvas.height = Math.round(viewport.height);
+          canvas.style.width = wrap.style.width;
+          canvas.style.height = wrap.style.height;
+
+          wrap.appendChild(canvas);
+          container.appendChild(wrap);
+
+          await page.render({
+            canvasContext: canvas.getContext("2d"),
+            viewport: viewport,
+          }).promise;
+
+          if (wmText) drawWatermark(canvas, wmText);
+        }
+      }
+
+      document.getElementById("zoomIn").onclick = () => {
+        userZoom = Math.min(2.5, userZoom + 0.25);
+        renderAllPages();
+      };
+      document.getElementById("zoomOut").onclick = () => {
+        userZoom = Math.max(0.6, userZoom - 0.25);
+        renderAllPages();
+      };
+      document.getElementById("zoomFit").onclick = () => {
+        userZoom = 1.0;
+        renderAllPages();
+      };
+
+      window.pdfjsLib
+        .getDocument({ url: pdfUrl, withCredentials: false })
+        .promise.then((doc) => {
+          pdfDoc = doc;
+          pageInfoEl.textContent = doc.numPages + " trang";
+          renderAllPages();
+        })
+        .catch(() => {
+          useFallback();
+        });
+    })();
+  </script>
+</body>
+</html>

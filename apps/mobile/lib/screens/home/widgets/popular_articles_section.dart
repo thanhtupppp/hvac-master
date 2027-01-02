@@ -19,6 +19,12 @@ class PopularArticlesSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final popularAsync = ref.watch(popularArticlesProvider);
+    final latestIds = ref
+        .watch(latestArticlesProvider)
+        .maybeWhen(
+          data: (list) => list.map((a) => a.id).toSet(),
+          orElse: () => const <String>{},
+        );
 
     return popularAsync.when(
       loading: () => const SizedBox(
@@ -30,7 +36,11 @@ class PopularArticlesSection extends ConsumerWidget {
         ),
       ),
       error: (err, stack) => const SizedBox.shrink(),
-      data: (articles) {
+      data: (rawArticles) {
+        // Avoid duplicating items already shown in "Mã lỗi mới nhất" when data is small
+        final articles = rawArticles
+            .where((a) => !latestIds.contains(a.id))
+            .toList();
         if (articles.isEmpty) return const SizedBox.shrink();
 
         return Column(

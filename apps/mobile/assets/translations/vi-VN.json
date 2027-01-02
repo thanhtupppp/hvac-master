@@ -54,9 +54,9 @@
     "resultsCount": "{count, plural, =0{Không có kết quả} =1{1 kết quả} other{{count} kết quả}}",
     "featureInDev": "Tính năng \"{label}\" đang được phát triển.",
     "quickActionTools": "Công cụ",
-    "quickActionLookup": "Tra Cứu",
+    "quickActionLookup": "Tra cứu",
     "quickActionCommunity": "Cộng đồng",
-    "quickActionBookmarks": "Đã Lưu",
+    "quickActionBookmarks": "Đã lưu",
     "searchTabTitle": "Tra cứu mã lỗi",
     "latestSection": "Mã lỗi mới nhất",
     "latestArticles": "Mã lỗi mới nhất",
@@ -111,7 +111,7 @@
     "featureDocsSubtitle": "Hướng dẫn sửa chữa\nđầy đủ, cập nhật"
   },
   "brandList": {
-    "title": "Chọn Hãng sản xuất",
+    "title": "Chọn hãng sản xuất",
     "subtitle": "Chọn thương hiệu thiết bị của bạn",
     "empty": "Chưa có hãng nào cho danh mục này",
     "errorLoadBrands": "Lỗi tải danh sách hãng",

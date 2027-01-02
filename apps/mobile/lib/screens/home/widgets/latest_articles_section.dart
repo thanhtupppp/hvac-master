@@ -104,9 +104,11 @@ class LatestArticlesSection extends ConsumerWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
+                      stops: const [0.0, 0.48, 1.0],
                       colors: [
-                        Colors.black.withValues(alpha: 0.15),
-                        Colors.black.withValues(alpha: 0.8),
+                        Colors.black.withValues(alpha: 0.12),
+                        Colors.black.withValues(alpha: 0.48),
+                        Colors.black.withValues(alpha: 0.90),
                       ],
                     ),
                   ),
@@ -127,10 +129,12 @@ class LatestArticlesSection extends ConsumerWidget {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.2),
+                              color: Colors.black.withValues(alpha: 0.55),
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(
-                                color: AppColors.primary.withValues(alpha: 0.5),
+                                color: AppColors.primaryOnDark.withValues(
+                                  alpha: 0.6,
+                                ),
                               ),
                             ),
                             child: Text(
