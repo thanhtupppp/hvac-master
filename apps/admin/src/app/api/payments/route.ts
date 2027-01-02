@@ -88,145 +88,135 @@ export async function GET(req: Request) {
       }
     }
 
-    // Build the base query. We pick an orderBy/where shape that matches
-    // available composite indexes (see firestore.indexes.json).
-    let query: FirebaseFirestore.Query = adminDb
+    const toIso = (val: unknown): string | null => {
+      if (!val) return null;
+      if (typeof val === "string") return val;
+      if (val instanceof Date) return val.toISOString();
+      if (
+        typeof val === "object" &&
+        "toDate" in val &&
+        typeof (val as { toDate: () => Date }).toDate === "function"
+      ) {
+        return (val as { toDate: () => Date }).toDate().toISOString();
+      }
+      const rec = val as { _seconds?: number; seconds?: number };
+      const secs = rec._seconds ?? rec.seconds;
+      if (typeof secs === "number") return new Date(secs * 1000).toISOString();
+      return null;
+    };
+
+    const fromDate = from ? new Date(from) : null;
+    if (fromDate && !Number.isFinite(fromDate.getTime())) {
+      return NextResponse.json(
+        { error: "Invalid `from` date." },
+        { status: 400 },
+      );
+    }
+    const toDate = to ? new Date(to) : null;
+    if (toDate && !Number.isFinite(toDate.getTime())) {
+      return NextResponse.json(
+        { error: "Invalid `to` date." },
+        { status: 400 },
+      );
+    }
+
+    // Single-field orderBy avoids Firestore composite-index failures on status/search filters.
+    let baseQuery: FirebaseFirestore.Query = adminDb
       .collection("payments")
       .orderBy("purchaseTime", "desc");
 
+    if (cursorDoc) {
+      baseQuery = baseQuery.startAfter(cursorDoc);
+    }
+
+    const fetchLimit = filter !== "all" || search || fromDate || toDate ? 200 : limit + 1;
+    const snapshot = await baseQuery.limit(fetchLimit).get();
+    const docs = snapshot.docs;
+
+    type PaymentRow = {
+      id: string;
+      status?: string;
+      userId?: string;
+      userEmail?: string;
+      orderId?: string;
+      productId?: string;
+      purchaseTime?: string | null;
+      expiryTime?: string | null;
+      verifiedAt?: string | null;
+      [key: string]: unknown;
+    };
+
+    let payments: PaymentRow[] = docs.map((doc) => {
+      const d = doc.data();
+      return {
+        id: doc.id,
+        ...d,
+        purchaseTime: toIso(d.purchaseTime),
+        expiryTime: toIso(d.expiryTime),
+        verifiedAt: toIso(d.verifiedAt),
+      };
+    });
+
     if (filter !== "all") {
-      // status + purchaseTime composite index required.
-      query = adminDb
-        .collection("payments")
-        .where("status", "==", filter)
-        .orderBy("purchaseTime", "desc");
+      payments = payments.filter((p) => p.status === filter);
+    }
+
+    if (fromDate) {
+      payments = payments.filter(
+        (p) => p.purchaseTime && new Date(p.purchaseTime) >= fromDate,
+      );
+    }
+    if (toDate) {
+      payments = payments.filter(
+        (p) => p.purchaseTime && new Date(p.purchaseTime) <= toDate,
+      );
     }
 
     if (search) {
-      // Decide search strategy. We deliberately do NOT search by orderId here
-      // because Google rotates orderId on subscription renewals — only
-      // purchaseTokenHash is stable, and doc IDs are hex sha256 prefixes.
-      // For non-hex search terms, push userId equality to Firestore and
-      // filter by email/orderId/productId on the page slice (cheap: N ≤ 200).
-      const looksLikeDocId = /^[a-f0-9]{20,40}$/i.test(search);
-      if (looksLikeDocId) {
-        // Direct lookup by document id (sha256 prefix of purchaseToken).
-        // Returns at most one doc — no pagination needed.
-        const snap = await adminDb.collection("payments").doc(search).get();
-        let payments = snap.exists
-          ? [{ id: snap.id, ...snap.data() }]
-          : [];
-        // Run the email/orderId/productId filter for symmetry with the
-        // non-hex path (still cheap because the page is empty or 1).
-        const q = search.toLowerCase();
-        type PaymentRow = {
-          id: string;
-          userEmail?: string;
-          orderId?: string;
-          productId?: string;
-          [key: string]: unknown;
-        };
-        payments = payments.filter(
-          (p) =>
-            (p as PaymentRow).userEmail?.toLowerCase().includes(q) ||
-            (p as PaymentRow).orderId?.toLowerCase().includes(q) ||
-            (p as PaymentRow).productId?.toLowerCase().includes(q),
-        );
-        const stats = await computePaymentStats();
-        return NextResponse.json({
-          data: payments,
-          nextPageToken: undefined,
-          hasMore: false,
-          total: payments.length,
-          stats,
-        });
-      }
-      // userId exact match works for "show me payments by this user".
-      query = adminDb
-        .collection("payments")
-        .where("userId", "==", search)
-        .orderBy("purchaseTime", "desc");
-      // Note: email search via prefix range is intentionally not combined here
-      // because Firestore cannot OR across `userId` and `userEmail`. Email
-      // search is handled client-side on the returned page (small N).
-    }
-
-    if (from) {
-      const fromDate = new Date(from);
-      if (!Number.isFinite(fromDate.getTime())) {
-        return NextResponse.json(
-          { error: "Invalid `from` date." },
-          { status: 400 },
-        );
-      }
-      query = query.where("purchaseTime", ">=", fromDate);
-    }
-    if (to) {
-      const toDate = new Date(to);
-      if (!Number.isFinite(toDate.getTime())) {
-        return NextResponse.json(
-          { error: "Invalid `to` date." },
-          { status: 400 },
-        );
-      }
-      query = query.where("purchaseTime", "<=", toDate);
-    }
-
-    if (cursorDoc) {
-      query = query.startAfter(cursorDoc);
-    }
-
-    // Fetch limit + 1 to detect `hasMore` without a separate count query.
-    const snapshot = await query.limit(limit + 1).get();
-    const docs = snapshot.docs;
-    const hasMore = docs.length > limit;
-    const pageDocs = hasMore ? docs.slice(0, limit) : docs;
-    let payments = pageDocs.map((doc) => ({ id: doc.id, ...doc.data() }));
-
-    // Email/displayName search fallback — runs on the small page slice only.
-    // Cannot push to Firestore because composite index on userEmail+status+purchaseTime
-    // would be needed and exact-match equality is rare. Page is small so this is exact.
-    if (search && !/^[a-f0-9]{20,40}$/i.test(search)) {
-      const q = search.toLowerCase();
-      type PaymentRow = {
-        id: string;
-        userEmail?: string;
-        orderId?: string;
-        productId?: string;
-        [key: string]: unknown;
-      };
+      const q = search.trim().toLowerCase();
       payments = payments.filter(
         (p) =>
-          (p as PaymentRow).userEmail?.toLowerCase().includes(q) ||
-          (p as PaymentRow).orderId?.toLowerCase().includes(q) ||
-          (p as PaymentRow).productId?.toLowerCase().includes(q),
+          p.id.toLowerCase().includes(q) ||
+          p.userId?.toLowerCase().includes(q) ||
+          p.userEmail?.toLowerCase().includes(q) ||
+          p.orderId?.toLowerCase().includes(q) ||
+          p.productId?.toLowerCase().includes(q),
       );
     }
+
+    const hasMore = payments.length > limit;
+    const pagePayments = hasMore ? payments.slice(0, limit) : payments;
 
     // Stats — unchanged behaviour, only used by legacy callers.
     const stats = await computePaymentStats();
 
     if (!paginated) {
-      return NextResponse.json({ payments, total: payments.length, stats });
+      return NextResponse.json({
+        payments: pagePayments,
+        total: pagePayments.length,
+        stats,
+      });
     }
 
-    const lastDoc = pageDocs[pageDocs.length - 1];
+    const lastDoc = hasMore ? docs[limit - 1] : undefined;
     const nextPageToken =
       hasMore && lastDoc
         ? Buffer.from(
             JSON.stringify({
               id: lastDoc.id,
-              purchaseTime: lastDoc.get("purchaseTime")?.toMillis?.() ?? Date.now(),
+              purchaseTime:
+                lastDoc.get("purchaseTime")?.toMillis?.() ?? Date.now(),
             }),
             "utf-8",
           ).toString("base64url")
         : undefined;
 
     return NextResponse.json({
-      data: payments,
+      data: pagePayments,
+      payments: pagePayments,
       nextPageToken,
       hasMore,
-      total: payments.length,
+      total: pagePayments.length,
       stats,
     });
   } catch (error) {

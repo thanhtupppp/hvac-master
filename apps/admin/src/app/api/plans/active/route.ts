@@ -37,8 +37,7 @@ export async function GET() {
       {
         headers: {
           "Access-Control-Allow-Origin": "*",
-          // Mobile clients can cache for 5 minutes; CDN may cache longer.
-          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+          "Cache-Control": "no-store, max-age=0",
         },
       },
     );

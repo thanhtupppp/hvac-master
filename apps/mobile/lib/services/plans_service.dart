@@ -177,10 +177,12 @@ class PlansService {
     return const PaymentConfig();
   }
 
-  /// Fetch active VIP plans from Admin API -> Firestore -> fallback defaults.
+  /// Fetch active VIP plans from Admin API (fresh, no stale cache) -> Firestore -> fallback defaults.
   Future<List<Plan>> getActivePlans() async {
     try {
-      final uri = Uri.parse('$_adminApiBase/api/plans/active');
+      final uri = Uri.parse(
+        '$_adminApiBase/api/plans/active?t=${DateTime.now().millisecondsSinceEpoch}',
+      );
       final response = await _client
           .get(uri, headers: {'Accept': 'application/json'})
           .timeout(const Duration(seconds: 8));

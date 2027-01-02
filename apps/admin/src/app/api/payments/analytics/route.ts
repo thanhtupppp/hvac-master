@@ -1,62 +1,55 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/firebase-admin";
-import { adminDb } from "@/lib/firebase-admin";
+import { requireAdmin, adminDb } from "@/lib/firebase-admin";
+
+function toDate(val: unknown): Date | null {
+  if (!val) return null;
+  if (val instanceof Date) return val;
+  if (typeof val === "string") {
+    const d = new Date(val);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  if (
+    typeof val === "object" &&
+    "toDate" in val &&
+    typeof (val as { toDate: () => Date }).toDate === "function"
+  ) {
+    return (val as { toDate: () => Date }).toDate();
+  }
+  const rec = val as { _seconds?: number; seconds?: number };
+  const secs = rec._seconds ?? rec.seconds;
+  if (typeof secs === "number") return new Date(secs * 1000);
+  return null;
+}
 
 /**
  * GET /api/payments/analytics
- *
- * Returns aggregated payment analytics:
- *   - MRR (Monthly Recurring Revenue)
- *   - Revenue by month (last 12 months)
- *   - Active subscribers breakdown
- *   - Churn rate
- *   - Top products
- *
- * Uses Firestore aggregation queries + in-memory aggregation
- * (suitable for up to ~10k payment docs; beyond that use
- *  Cloud Firestore aggregation pipelines or BigQuery).
+ * Single-scan in-memory aggregation (zero composite index requirements).
  */
 export async function GET(req: Request) {
   try {
     await requireAdmin(req);
-  } catch (authError: any) {
+  } catch (authError: unknown) {
+    const err = authError as { message?: string; status?: number };
     return NextResponse.json(
-      { error: authError.message },
-      { status: authError.status || 401 },
+      { error: err.message || "Unauthorized" },
+      { status: err.status || 401 },
     );
   }
 
   try {
     const now = new Date();
     const twelveMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+    const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
-    // ── 1. Active subscribers (current MRR) ───────────────────────────────
-    const activeSnap = await adminDb
-      .collection("payments")
-      .where("status", "==", "active")
-      .where("purchaseType", "==", "subscription")
-      .get();
+    const [paymentsSnap, vipCountSnap, totalUsersSnap] = await Promise.all([
+      adminDb.collection("payments").get(),
+      adminDb.collection("users").where("isPremium", "==", true).count().get(),
+      adminDb.collection("users").count().get(),
+    ]);
 
-    const activePayments: any[] = [];
-    for (const d of activeSnap.docs) {
-      const p = { id: d.id, ...d.data() } as any;
-      // Exclude expired subscriptions (webhook might have missed them)
-      const expiry = p.expiryTime?.toDate?.() || null;
-      if (!expiry || expiry > now) {
-        activePayments.push(p);
-      }
-    }
-
-    let mrr = 0;
-    for (const p of activePayments) {
-      mrr += p.amount || 0;
-    }
-
-    // ── 2. Revenue by month (last 12 months) ──────────────────────────────
-    const revenueSnap = await adminDb
-      .collection("payments")
-      .where("purchaseTime", ">=", twelveMonthsAgo)
-      .get();
+    const vipCount = vipCountSnap.data().count;
+    const totalUsers = totalUsersSnap.data().count;
 
     const monthlyRevenue: Record<string, number> = {};
     for (let i = 0; i < 12; i++) {
@@ -65,140 +58,100 @@ export async function GET(req: Request) {
       monthlyRevenue[key] = 0;
     }
 
-    revenueSnap.docs.forEach((doc) => {
+    let mrr = 0;
+    let totalActive = 0;
+    let activeSubscriptions = 0;
+    let activeInApps = 0;
+    let expiredThisMonth = 0;
+    let cancelledThisMonth = 0;
+    let newSubsThisMonth = 0;
+    let newSubsLastMonth = 0;
+    let refundedCount = 0;
+    let recentPaymentsCount = 0;
+    const productRevenue: Record<string, { revenue: number; count: number }> =
+      {};
+
+    for (const doc of paymentsSnap.docs) {
       const d = doc.data();
-      const pt = d.purchaseTime?.toDate?.();
-      if (!pt) return;
-      const key = `${pt.getFullYear()}-${String(pt.getMonth() + 1).padStart(2, "0")}`;
-      if (key in monthlyRevenue) {
-        // Count active/paid payments only
-        if (d.status === "active" || d.status === "expired") {
-          monthlyRevenue[key] += d.amount || 0;
+      const status = String(d.status || "");
+      const purchaseType = String(d.purchaseType || "subscription");
+      const amount = Number(d.amount) || 0;
+      const purchaseTime = toDate(d.purchaseTime);
+      const expiryTime = toDate(d.expiryTime);
+      const updatedAt = toDate(d.updatedAt);
+
+      if (status === "active") {
+        const notExpired = !expiryTime || expiryTime > now;
+        if (purchaseType === "inapp") {
+          activeInApps++;
+        } else {
+          activeSubscriptions++;
+          if (notExpired) {
+            totalActive++;
+            mrr += amount;
+          }
         }
       }
-    });
 
-    const revenueByMonth = (
-      Object.entries(monthlyRevenue) as [string, number][]
-    )
+      if (status === "refunded") {
+        refundedCount++;
+      }
+
+      if (status === "expired" && expiryTime && expiryTime >= startOfThisMonth) {
+        expiredThisMonth++;
+      }
+      if (status === "cancelled" && updatedAt && updatedAt >= startOfThisMonth) {
+        cancelledThisMonth++;
+      }
+
+      if (purchaseTime) {
+        if (purchaseTime >= startOfThisMonth) {
+          newSubsThisMonth++;
+        } else if (
+          purchaseTime >= startOfLastMonth &&
+          purchaseTime < startOfThisMonth
+        ) {
+          newSubsLastMonth++;
+        }
+
+        if (purchaseTime >= twelveMonthsAgo) {
+          recentPaymentsCount++;
+          const key = `${purchaseTime.getFullYear()}-${String(purchaseTime.getMonth() + 1).padStart(2, "0")}`;
+          if (status === "active" || status === "expired") {
+            if (key in monthlyRevenue) {
+              monthlyRevenue[key] += amount;
+            }
+            const pid = String(d.productId || "VIP");
+            if (!productRevenue[pid]) {
+              productRevenue[pid] = { revenue: 0, count: 0 };
+            }
+            productRevenue[pid].revenue += amount;
+            productRevenue[pid].count += 1;
+          }
+        }
+      }
+    }
+
+    const revenueByMonth = Object.entries(monthlyRevenue)
       .map(([month, revenue]) => ({ month, revenue }))
       .sort((a, b) => a.month.localeCompare(b.month));
 
-    // ── 3. Subscriber counts ─────────────────────────────────────────────
-    const totalActive = activePayments.length;
-
-    // Aggregation counts — only need .size, not full docs
-    const [vipCountSnap, totalUsersSnap] = await Promise.all([
-      adminDb.collection("users").where("isPremium", "==", true).count().get(),
-      adminDb.collection("users").count().get(),
-    ]);
-    const vipCount = vipCountSnap.data().count;
-    const totalUsers = totalUsersSnap.data().count;
-
-    // ── 4. Churn rate (monthly) ─────────────────────────────────────────
-    // Churn = subscriptions that expired this month / active at start of month
-    const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-
-    const [
-      expiredThisMonthSnap,
-      cancelledThisMonthSnap,
-      newSubsThisMonthSnap,
-      newSubsLastMonthSnap,
-    ] = await Promise.all([
-      adminDb
-        .collection("payments")
-        .where("status", "==", "expired")
-        .where("expiryTime", ">=", startOfThisMonth)
-        .count()
-        .get(),
-      adminDb
-        .collection("payments")
-        .where("status", "==", "cancelled")
-        .where("updatedAt", ">=", startOfThisMonth)
-        .count()
-        .get(),
-      adminDb
-        .collection("payments")
-        .where("purchaseTime", ">=", startOfThisMonth)
-        .count()
-        .get(),
-      adminDb
-        .collection("payments")
-        .where("purchaseTime", ">=", startOfLastMonth)
-        .where("purchaseTime", "<", startOfThisMonth)
-        .count()
-        .get(),
-    ]);
-
-    const churnedThisMonth =
-      expiredThisMonthSnap.data().count + cancelledThisMonthSnap.data().count;
-
-    // Active at start of last month (approximation: active payments - new this month)
-    const activeAtStartOfMonth = Math.max(
-      1,
-      totalActive - newSubsThisMonthSnap.data().count,
-    );
-    const churnRate =
-      activeAtStartOfMonth > 0
-        ? Math.round((churnedThisMonth / activeAtStartOfMonth) * 1000) / 10
-        : 0;
-
-    // ── 5. New subscribers this month ────────────────────────────────────
-    const newSubsThisMonth = newSubsThisMonthSnap.data().count;
-    const newSubsLastMonth = newSubsLastMonthSnap.data().count;
-
-    // ── 6. Top products by revenue ───────────────────────────────────────
-    const productRevenue: Record<string, { revenue: number; count: number }> =
-      {};
-    revenueSnap.docs.forEach((doc) => {
-      const d = doc.data();
-      const pid = d.productId || "unknown";
-      if (!productRevenue[pid]) productRevenue[pid] = { revenue: 0, count: 0 };
-      if (d.status === "active" || d.status === "expired") {
-        productRevenue[pid].revenue += d.amount || 0;
-        productRevenue[pid].count += 1;
-      }
-    });
-
-    const topProducts = (
-      Object.entries(productRevenue) as [
-        string,
-        { revenue: number; count: number },
-      ][]
-    )
+    const topProducts = Object.entries(productRevenue)
       .map(([productId, data]) => ({ productId, ...data }))
       .sort((a, b) => b.revenue - a.revenue)
       .slice(0, 5);
 
-    // ── 7. Subscription type breakdown ───────────────────────────────────
-    // Reuse activeSnap from section 1 — same predicate (active + subscription).
-    const activeSubscriptions = activeSnap.size;
-    const activeInApps = (
-      await adminDb
-        .collection("payments")
-        .where("purchaseType", "==", "inapp")
-        .where("status", "==", "active")
-        .count()
-        .get()
-    ).data().count;
-
-    // ── 8. Refund rate ───────────────────────────────────────────────────
-    const refundedCount = (
-      await adminDb
-        .collection("payments")
-        .where("status", "==", "refunded")
-        .count()
-        .get()
-    ).data().count;
-    const totalPayments = revenueSnap.size;
+    const churnedThisMonth = expiredThisMonth + cancelledThisMonth;
+    const activeAtStartOfMonth = Math.max(1, totalActive - newSubsThisMonth);
+    const churnRate =
+      Math.round((churnedThisMonth / activeAtStartOfMonth) * 1000) / 10;
     const refundRate =
-      totalPayments > 0
-        ? Math.round((refundedCount / totalPayments) * 1000) / 10
+      recentPaymentsCount > 0
+        ? Math.round((refundedCount / recentPaymentsCount) * 1000) / 10
         : 0;
 
-    const analytics = {
-      mrr, // VND
+    return NextResponse.json({
+      mrr,
       mrrFormatted: formatVND(mrr),
       activeSubscriptions,
       activeInApps,
@@ -210,14 +163,12 @@ export async function GET(req: Request) {
       newSubsThisMonth,
       newSubsLastMonth,
       churnedThisMonth,
-      churnRate, // percentage
-      refundRate, // percentage
+      churnRate,
+      refundRate,
       revenueByMonth,
       topProducts,
       generatedAt: now.toISOString(),
-    };
-
-    return NextResponse.json(analytics);
+    });
   } catch (error) {
     console.error("Error generating analytics:", error);
     return NextResponse.json(

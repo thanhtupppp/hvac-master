@@ -320,6 +320,96 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                       ),
                     ),
 
+                    const SizedBox(height: 16),
+
+                    // VIP Membership / Upgrade Card
+                    Material(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(18),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          userModel.isPremium
+                              ? AppRoutes.subscription
+                              : AppRoutes.paywall,
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: AppColors.warning.withValues(
+                                alpha: userModel.isPremium ? 0.35 : 0.5,
+                              ),
+                            ),
+                            gradient: userModel.isPremium
+                                ? null
+                                : LinearGradient(
+                                    colors: [
+                                      AppColors.warning.withValues(alpha: 0.14),
+                                      AppColors.primary.withValues(alpha: 0.10),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: AppColors.warning.withValues(
+                                    alpha: 0.18,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(
+                                  Icons.workspace_premium_rounded,
+                                  color: AppColors.warning,
+                                  size: 24,
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      userModel.isPremium
+                                          ? 'Gói hội viên 1Fix VIP'
+                                          : 'Nâng cấp tài khoản 1Fix VIP',
+                                      style: const TextStyle(
+                                        color: AppColors.text,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      userModel.isPremium
+                                          ? 'Xem hạn sử dụng & gia hạn qua VietQR'
+                                          : 'Thanh toán VietQR • Mở khóa toàn bộ mã lỗi & PDF',
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Icon(
+                                Icons.chevron_right_rounded,
+                                color: AppColors.warning,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
                     if (!isAnon) ...[
                       const SizedBox(height: 28),
                       Text(

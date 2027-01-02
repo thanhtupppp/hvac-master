@@ -92,6 +92,84 @@ export default function PlansPage() {
     setShowModal(false);
   };
 
+  const handleSeedDefaults = async () => {
+    const defaults = [
+      {
+        planCode: "vip_1m",
+        entitlementId: "vip",
+        name: "Gói 1 Tháng",
+        description: "Mở khóa toàn bộ mã lỗi & sơ đồ mạch điện",
+        priceVND: 49000,
+        interval: "monthly" as const,
+        durationDays: 30,
+        trialDays: 0,
+        productId: "vip_monthly",
+        provider: "web" as const,
+        features: [
+          "Tra cứu không giới hạn mã lỗi & sơ đồ mạch VIP",
+          "Xem tài liệu PDF & video hướng dẫn chi tiết",
+          "Đồng bộ trên cả Android & iPhone (1fix.io.vn)",
+        ],
+        isFeatured: false,
+        sortOrder: 1,
+        isActive: true,
+        theme: "blue" as const,
+      },
+      {
+        planCode: "vip_3m",
+        entitlementId: "vip",
+        name: "Gói 3 Tháng",
+        description: "Tiết kiệm hơn cho kỹ thuật viên thường xuyên tra cứu",
+        priceVND: 129000,
+        interval: "quarterly" as const,
+        durationDays: 90,
+        trialDays: 0,
+        productId: "vip_quarterly",
+        provider: "web" as const,
+        features: [
+          "Đầy đủ quyền lợi VIP trong 90 ngày",
+          "Hỗ trợ ưu tiên qua Zalo kỹ thuật",
+          "Đồng bộ trên cả Android & iPhone (1fix.io.vn)",
+        ],
+        isFeatured: true,
+        sortOrder: 2,
+        isActive: true,
+        badge: "Phổ biến",
+        theme: "gold" as const,
+      },
+      {
+        planCode: "vip_1y",
+        entitlementId: "vip",
+        name: "Gói 1 Năm",
+        description: "Tiết kiệm tối đa — dùng xuyên suốt cả năm",
+        priceVND: 399000,
+        interval: "yearly" as const,
+        durationDays: 365,
+        trialDays: 0,
+        productId: "vip_yearly",
+        provider: "web" as const,
+        features: [
+          "Đầy đủ quyền lợi VIP trong 365 ngày",
+          "Cập nhật liên tục mã lỗi & sơ đồ đời mới",
+          "Đồng bộ trên cả Android & iPhone (1fix.io.vn)",
+        ],
+        isFeatured: false,
+        sortOrder: 3,
+        isActive: true,
+        badge: "Tiết kiệm 32%",
+        theme: "purple" as const,
+      },
+    ];
+    try {
+      for (const item of defaults) {
+        await createPlan(item);
+      }
+      alert("Đã tạo 3 gói VIP mặc định! App sẽ đồng bộ ngay lập tức.");
+    } catch (err: any) {
+      alert("Lỗi tạo gói mẫu: " + err.message);
+    }
+  };
+
   const handleSave = async (data: any) => {
     try {
       if (editing) {
@@ -147,11 +225,16 @@ export default function PlansPage() {
             Quản lý gói thanh toán
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Cấu hình các gói VIP hiển thị trên paywall mobile. Thay đổi áp dụng
-            sau ~5 phút (cache CDN).
+            Cấu hình các gói VIP hiển thị trên app Android &amp; Web 1fix.io.vn.
+            Thay đổi đồng bộ ngay lập tức.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {plans.length === 0 && !isLoading && (
+            <Button variant="outline" size="sm" onClick={handleSeedDefaults}>
+              + Tạo nhanh 3 gói mẫu
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"

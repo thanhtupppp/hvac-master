@@ -59,6 +59,43 @@ export async function recordManualPayment(params: {
   note?: string;
 }): Promise<void> {
   try {
+    // When approving VIP, upgrade the user's latest pending VietQR payment if present
+    // so revenue/amount from the customer's transfer request is preserved.
+    if (params.status === "active") {
+      const pendingSnap = await adminDb
+        .collection("payments")
+        .where("userId", "==", params.userId)
+        .get();
+
+      const pendingDocs = pendingSnap.docs
+        .filter((d) => d.data()?.status === "pending")
+        .sort((a, b) => {
+          const ta = a.data()?.purchaseTime?.toMillis?.() ?? 0;
+          const tb = b.data()?.purchaseTime?.toMillis?.() ?? 0;
+          return tb - ta;
+        });
+
+      if (pendingDocs.length > 0) {
+        const latestPending = pendingDocs[0];
+        const existingAmount = Number(latestPending.data()?.amount) || 0;
+        await latestPending.ref.set(
+          {
+            status: "active",
+            amount: params.amount > 0 ? params.amount : existingAmount,
+            expiryTime: params.expiryDate
+              ? Timestamp.fromDate(params.expiryDate)
+              : null,
+            verifiedAt: FieldValue.serverTimestamp(),
+            approvedSource: params.source,
+            note: params.note || latestPending.data()?.note || "",
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true },
+        );
+        return;
+      }
+    }
+
     await adminDb.collection("payments").add({
       userId: params.userId,
       userEmail: params.userEmail,
@@ -78,6 +115,7 @@ export async function recordManualPayment(params: {
         : null,
       verifiedAt:
         params.status === "active" ? FieldValue.serverTimestamp() : null,
+      updatedAt: FieldValue.serverTimestamp(),
     });
   } catch (err) {
     console.warn("[ManualPayment] Write failed:", err);
