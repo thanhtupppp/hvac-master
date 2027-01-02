@@ -8,6 +8,9 @@ import {
   verifyProduct,
   mapSubscriptionStatus,
 } from "@/lib/google-play";
+import { setPremiumClaim } from "@/lib/custom-claims";
+import { getZaloBotConfig, sendZaloBotMessage } from "@/lib/zalo-bot";
+import { logActivity } from "@/lib/activity-log";
 import { createHash } from "crypto";
 
 const syncSchema = z.object({
@@ -382,20 +385,119 @@ export async function PATCH(req: Request) {
     }
 
     const { id, status, note } = parsed.data;
+    const payRef = adminDb.collection("payments").doc(id);
+    const paySnap = await payRef.get();
+    if (!paySnap.exists) {
+      return NextResponse.json(
+        { error: "Không tìm thấy giao dịch." },
+        { status: 404 },
+      );
+    }
+
+    const payData = paySnap.data() || {};
+    const prevStatus = String(payData.status || "");
+    const userId = payData.userId as string | undefined;
+
     const update: Record<string, any> = {
       status,
       updatedAt: FieldValue.serverTimestamp(),
     };
     if (note) update.note = note;
 
-    await adminDb.collection("payments").doc(id).update(update);
+    // If approving a payment (transitioning into "active") -> extend/grant VIP on user doc!
+    if (status === "active" && prevStatus !== "active" && userId) {
+      // Infer durationDays from payment doc (fallback to parsing note / productId, default 30)
+      let days = Number(payData.durationDays) || 0;
+      if (!days || days < 1) {
+        const text = `${payData.productId || ""} ${payData.note || ""}`.toLowerCase();
+        const matchDays = text.match(/(\d+)\s*ngày/);
+        if (matchDays) {
+          days = parseInt(matchDays[1], 10);
+        } else if (text.includes("trọn đời") || text.includes("lifetime")) {
+          days = 3650;
+        } else if (text.includes("năm") || text.includes("12 tháng") || text.includes("1y")) {
+          days = 365;
+        } else if (text.includes("3 tháng") || text.includes("quý") || text.includes("3m")) {
+          days = 90;
+        } else {
+          days = 30;
+        }
+      }
+
+      const userRef = adminDb.collection("users").doc(userId);
+      const userSnap = await userRef.get();
+      const userData = userSnap.data() || {};
+      const currentExpiry: Date | null =
+        userData.premiumExpiry?.toDate?.() ?? null;
+      const baseDate =
+        userData.isPremium === true &&
+        currentExpiry &&
+        currentExpiry.getTime() > Date.now()
+          ? new Date(currentExpiry.getTime())
+          : new Date();
+      baseDate.setDate(baseDate.getDate() + days);
+
+      const newExpiryTs = Timestamp.fromDate(baseDate);
+      update.expiryTime = newExpiryTs;
+      update.verifiedAt = FieldValue.serverTimestamp();
+      update.durationDays = days;
+
+      await Promise.all([
+        payRef.update(update),
+        userRef.set(
+          {
+            isPremium: true,
+            premiumExpiry: newExpiryTs,
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true },
+        ),
+        setPremiumClaim(userId, true).catch(() => {}),
+      ]);
+
+      const userEmail = (userData.email as string) || (payData.userEmail as string) || userId;
+      const displayName = (userData.displayName as string) || "—";
+      const durationLabel = days >= 3650 ? "Trọn đời (10 năm)" : `${days} ngày`;
+      const expiryText = baseDate.toLocaleDateString("vi-VN", {
+        timeZone: "Asia/Ho_Chi_Minh",
+      });
+
+      await Promise.all([
+        logActivity({
+          type: "vip_granted",
+          title: `Duyệt đơn thanh toán (+${durationLabel}): ${displayName}`,
+          description: `Email: ${userEmail} • Hết hạn mới: ${expiryText}`,
+          actor: "Admin Web (/payments)",
+          targetUid: userId,
+          targetEmail: userEmail,
+          source: "admin_web",
+          metadata: { paymentId: id, days },
+        }),
+        getZaloBotConfig()
+          .then(async (zaloCfg) => {
+            if (!zaloCfg.enabled || !zaloCfg.notifyVipGranted) return;
+            await sendZaloBotMessage({
+              text: [
+                "👑 ĐÃ DUYỆT ĐƠN & CỘNG THỜI HẠN VIP — 1FIX",
+                `👤 Khách: ${displayName}`,
+                `📧 Email: ${userEmail}`,
+                `⏳ Cộng thêm: ${durationLabel}`,
+                `📅 Hết hạn mới: ${expiryText}`,
+              ].join("\n"),
+            });
+          })
+          .catch(() => {}),
+      ]);
+
+      return NextResponse.json({ success: true, extendedDays: days, newExpiry: baseDate.toISOString() });
+    }
+
+    await payRef.update(update);
 
     // If refunded/cancelled → revoke VIP if applicable
-    if (status === "refunded" || status === "cancelled") {
-      const payDoc = await adminDb.collection("payments").doc(id).get();
-      const userId = payDoc.data()?.userId;
-      if (userId) {
-        await adminDb.collection("users").doc(userId).set(
+    if ((status === "refunded" || status === "cancelled") && userId) {
+      await Promise.all([
+        adminDb.collection("users").doc(userId).set(
           {
             isPremium: false,
             premiumExpiry: null,
@@ -403,8 +505,9 @@ export async function PATCH(req: Request) {
             updatedAt: FieldValue.serverTimestamp(),
           },
           { merge: true },
-        );
-      }
+        ),
+        setPremiumClaim(userId, false).catch(() => {}),
+      ]);
     }
 
     return NextResponse.json({ success: true });

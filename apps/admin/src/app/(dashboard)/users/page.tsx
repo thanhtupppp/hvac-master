@@ -60,6 +60,17 @@ export default function UsersPage() {
     if (e.key === "Enter") handleSearch();
   };
 
+  const handleExtendVip = async (uid: string) => {
+    setActionLoading(uid + "_extend");
+    try {
+      await updateUser(uid, { isPremium: true, premiumDays: vipDurationDays });
+    } catch (err: any) {
+      alert("Lỗi: " + err.message);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   const handleToggleVip = async (uid: string, currentVip: boolean) => {
     setActionLoading(uid);
     try {
@@ -266,6 +277,24 @@ export default function UsersPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex gap-2 justify-end">
+                          {user.isPremium && (
+                            <Button
+                              size="sm"
+                              variant="default"
+                              disabled={actionLoading === user.uid + "_extend"}
+                              onClick={() => handleExtendVip(user.uid)}
+                              title={`Cộng dồn thêm ${vipDurationDays === 3650 ? "Trọn đời" : `${vipDurationDays} ngày`} vào hạn VIP hiện tại`}
+                            >
+                              {actionLoading === user.uid + "_extend" ? (
+                                <RefreshCw className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <>
+                                  <Crown className="h-3 w-3 mr-1" />
+                                  +{vipDurationDays === 3650 ? "Trọn đời" : `${vipDurationDays}d`}
+                                </>
+                              )}
+                            </Button>
+                          )}
                           <Button
                             size="sm"
                             variant={user.isPremium ? "outline" : "default"}

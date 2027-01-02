@@ -14,6 +14,7 @@ import '../../../core/widgets/app_lock_gate.dart';
 import '../../../providers/user_provider.dart';
 import '../../../services/app_update_service.dart';
 import '../../../services/auth_service.dart';
+import '../../../services/plans_service.dart';
 
 class SettingsTab extends ConsumerStatefulWidget {
   const SettingsTab({super.key});
@@ -25,15 +26,43 @@ class SettingsTab extends ConsumerStatefulWidget {
 class _SettingsTabState extends ConsumerState<SettingsTab> {
   final _storage = const FlutterSecureStorage();
   final _localAuth = LocalAuthentication();
+  final _plansService = PlansService();
 
   bool _canCheckBiometrics = false;
   bool _isTogglingBiometric = false;
   bool _isSigningOut = false;
+  PaymentConfig _paymentConfig = const PaymentConfig();
 
   @override
   void initState() {
     super.initState();
     _loadBiometricSupport();
+    _loadSupportContact();
+  }
+
+  @override
+  void dispose() {
+    _plansService.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadSupportContact() async {
+    final cfg = await _plansService.getPaymentConfig();
+    if (!mounted) return;
+    setState(() => _paymentConfig = cfg);
+  }
+
+  Future<void> _openZaloSupport() async {
+    if (!_paymentConfig.hasZalo) return;
+    final uri = Uri.parse(_paymentConfig.zaloUrl);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Không thể mở Zalo (${_paymentConfig.zaloPhone}).'),
+        ),
+      );
+    }
   }
 
   Future<void> _loadBiometricSupport() async {
@@ -473,6 +502,77 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                                     ),
                                   ),
                           ],
+                        ),
+                      ),
+                    ],
+
+                    if (_paymentConfig.hasZalo) ...[
+                      const SizedBox(height: 24),
+                      const Text(
+                        'Hỗ trợ & Liên hệ',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Material(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(20),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: _openZaloSupport,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primarySoft,
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: const Icon(
+                                    Icons.support_agent_rounded,
+                                    color: AppColors.primaryOnDark,
+                                    size: 24,
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Liên hệ Admin qua Zalo',
+                                        style: TextStyle(
+                                          color: AppColors.text,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Zalo ${_paymentConfig.zaloPhone} • Hỗ trợ VIP & báo lỗi',
+                                        style: const TextStyle(
+                                          color: AppColors.textSecondary,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.open_in_new_rounded,
+                                  color: AppColors.primaryOnDark,
+                                  size: 20,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ],

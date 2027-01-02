@@ -54,6 +54,7 @@ export async function recordManualPayment(params: {
   productId: string;
   status: "pending" | "active" | "cancelled";
   amount: number;
+  durationDays?: number;
   expiryDate?: Date | null;
   source: "vietqr_request" | "admin_web" | "zalo_bot";
   note?: string;
@@ -82,6 +83,10 @@ export async function recordManualPayment(params: {
           {
             status: "active",
             amount: params.amount > 0 ? params.amount : existingAmount,
+            durationDays:
+              params.durationDays ??
+              Number(latestPending.data()?.durationDays) ??
+              30,
             expiryTime: params.expiryDate
               ? Timestamp.fromDate(params.expiryDate)
               : null,
@@ -105,6 +110,7 @@ export async function recordManualPayment(params: {
       purchaseType: "subscription",
       status: params.status,
       amount: params.amount,
+      durationDays: params.durationDays ?? 30,
       currency: "VND",
       autoRenewing: false,
       source: params.source,

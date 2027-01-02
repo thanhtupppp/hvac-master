@@ -123,6 +123,7 @@ export async function POST(req: Request) {
         productId: planName,
         status: "pending",
         amount: Number(body.amountVnd) || 0,
+        durationDays: days,
         source: "vietqr_request",
         note: `Yêu cầu từ ${platform} (${days} ngày)`,
       }),

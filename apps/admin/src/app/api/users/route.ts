@@ -253,9 +253,19 @@ export async function PATCH(req: Request) {
     }
 
     if (premiumDays !== undefined) {
-      const expiry = new Date();
-      expiry.setDate(expiry.getDate() + premiumDays);
-      update.premiumExpiry = Timestamp.fromDate(expiry);
+      // Extend from existing active premiumExpiry if still in the future; otherwise from now
+      const existingSnap = await adminDb.collection("users").doc(uid).get();
+      const existingData = existingSnap.data() || {};
+      const currentExpiry: Date | null =
+        existingData.premiumExpiry?.toDate?.() ?? null;
+      const baseDate =
+        existingData.isPremium === true &&
+        currentExpiry &&
+        currentExpiry.getTime() > Date.now()
+          ? new Date(currentExpiry.getTime())
+          : new Date();
+      baseDate.setDate(baseDate.getDate() + premiumDays);
+      update.premiumExpiry = Timestamp.fromDate(baseDate);
       update.isPremium = true;
     }
 
