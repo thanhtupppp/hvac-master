@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminAuth } from "@/lib/firebase-admin";
 import { getZaloBotConfig, sendZaloBotMessage } from "@/lib/zalo-bot";
+import { logActivity, recordManualPayment } from "@/lib/activity-log";
 
 const ALLOWED_ORIGINS = new Set([
   "https://1fix.io.vn",
@@ -78,6 +79,16 @@ export async function POST(req: Request) {
     const platform = (body.platform || "App").slice(0, 30);
 
     if (event === "new_user") {
+      await logActivity({
+        type: "new_user",
+        title: `Người dùng mới: ${name}`,
+        description: `Email: ${email} • Nền tảng: ${platform}`,
+        actor: email,
+        targetUid: decoded.uid,
+        targetEmail: email,
+        source: platform.toLowerCase().includes("web") ? "app_web" : "app_android",
+      });
+
       if (!config.notifyNewUser) {
         return NextResponse.json({ ok: true, skipped: true }, { headers });
       }
@@ -96,10 +107,6 @@ export async function POST(req: Request) {
     }
 
     // event === "vip_request"
-    if (!config.notifyVipRequest) {
-      return NextResponse.json({ ok: true, skipped: true }, { headers });
-    }
-
     const planName = (body.planName || "Gói VIP").slice(0, 80);
     const transferContent = (body.transferContent || "—").slice(0, 120);
     const days =
@@ -107,6 +114,33 @@ export async function POST(req: Request) {
         ? Math.round(body.durationDays)
         : 30;
     const approveTarget = decoded.email || decoded.uid;
+
+    await Promise.all([
+      recordManualPayment({
+        userId: decoded.uid,
+        userEmail: email,
+        orderId: transferContent,
+        productId: planName,
+        status: "pending",
+        amount: Number(body.amountVnd) || 0,
+        source: "vietqr_request",
+        note: `Yêu cầu từ ${platform} (${days} ngày)`,
+      }),
+      logActivity({
+        type: "vip_request",
+        title: `Yêu cầu nâng cấp VIP: ${planName}`,
+        description: `${email} • ${formatVnd(body.amountVnd)} • CK: ${transferContent}`,
+        actor: email,
+        targetUid: decoded.uid,
+        targetEmail: email,
+        source: platform.toLowerCase().includes("web") ? "app_web" : "app_android",
+        metadata: { planName, amountVnd: body.amountVnd, days, transferContent },
+      }),
+    ]);
+
+    if (!config.notifyVipRequest) {
+      return NextResponse.json({ ok: true, skipped: true }, { headers });
+    }
 
     const text = [
       "💳 YÊU CẦU NÂNG CẤP VIP — 1FIX",

@@ -9,6 +9,7 @@ import '../providers/article_provider.dart';
 import '../providers/history_provider.dart';
 import '../providers/user_provider.dart';
 import '../screens/home/widgets/bookmarks_tab.dart';
+import 'article_detail_service.dart';
 import 'revenuecat_service.dart';
 
 class AuthService {
@@ -27,6 +28,7 @@ class AuthService {
   /// a [ProviderContainer] captured before async gaps.
   static Future<void> signOutAll(ProviderContainer container) async {
     container.read(appLockEnabledProvider.notifier).setEnabled(false);
+    ArticleDetailService.clearCache();
     await _storage.delete(key: _legacyBiometricKey);
 
     try {

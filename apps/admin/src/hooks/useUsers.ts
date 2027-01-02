@@ -44,6 +44,7 @@ export function useUsers({ filter = "all", search = "", limit = 100 }: UseUsersO
     isPremium?: boolean;
     status?: "active" | "disabled";
     premiumDays?: number;
+    resetDevices?: boolean;
   }) => {
     const idToken = await auth.currentUser?.getIdToken();
     const res = await fetch("/api/users", {

@@ -45,20 +45,16 @@ class PaymentConfig {
     return 'https://zalo.me/$digits';
   }
 
-  /// Generates a dynamic VietQR image URL pre-filled with amount and transfer note.
+  /// Generates a real PNG VietQR image URL (with CORS `*` for Flutter Web & Android).
   String buildVietQrUrl({required int amountVnd, required String addInfo}) {
-    final bank = Uri.encodeComponent(bankId.trim());
-    final acc = Uri.encodeComponent(accountNumber.trim());
     final params = <String, String>{
+      'acc': accountNumber.trim(),
+      'bank': bankId.trim(),
       if (amountVnd > 0) 'amount': amountVnd.toString(),
-      if (addInfo.trim().isNotEmpty) 'addInfo': addInfo.trim(),
-      if (accountName.trim().isNotEmpty) 'accountName': accountName.trim(),
+      if (addInfo.trim().isNotEmpty) 'des': addInfo.trim(),
+      'template': 'compact',
     };
-    return Uri.https(
-      'img.vietqr.io',
-      '/image/$bank-$acc-compact2.png',
-      params,
-    ).toString();
+    return Uri.https('qr.sepay.vn', '/img', params).toString();
   }
 
   factory PaymentConfig.fromJson(Map<String, dynamic> json) {

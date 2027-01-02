@@ -7,6 +7,7 @@ import {
   parseChatIds,
   sendZaloBotMessage,
 } from "@/lib/zalo-bot";
+import { logActivity, recordManualPayment } from "@/lib/activity-log";
 
 interface ResolvedUser {
   uid: string;
@@ -190,11 +191,13 @@ export async function POST(req: Request) {
     if (cmd === "/help" || cmd === "/start") {
       await reply(
         [
-          "🤖 LỆNH QUẢN TRỊ 1FIX VIP",
+          "🤖 LỆNH QUẢN TRỊ 1FIX",
           "• /vip <email> <số_ngày> — Cấp VIP (VD: /vip a@gmail.com 90)",
           "• /vip <email> trondoi — Cấp VIP Trọn đời",
           "• /unvip <email> — Thu hồi VIP",
-          "• /check <email> — Xem trạng thái VIP",
+          "• /unlock <email> — Mở khóa tài khoản & reset thiết bị",
+          "• /resetdevice <email> — Xóa danh sách thiết bị cũ",
+          "• /check <email> — Xem trạng thái VIP & khóa",
           `🆔 Chat ID của bạn: ${chatId}`,
         ].join("\n"),
       );
@@ -256,6 +259,29 @@ export async function POST(req: Request) {
       );
 
       const durationLabel = days >= 3650 ? "Trọn đời (10 năm)" : `${days} ngày`;
+      await Promise.all([
+        recordManualPayment({
+          userId: user.uid,
+          userEmail: user.email,
+          orderId: `ZALO_${Date.now()}`,
+          productId: `VIP ${durationLabel}`,
+          status: "active",
+          amount: 0,
+          expiryDate: baseDate,
+          source: "zalo_bot",
+          note: `Duyệt qua Zalo Bot bởi Chat ID ${chatId}`,
+        }),
+        logActivity({
+          type: "vip_granted",
+          title: `Duyệt VIP qua Zalo (${durationLabel}): ${user.displayName}`,
+          description: `Email: ${user.email} • Hết hạn: ${formatViDate(baseDate)}`,
+          actor: `Zalo (${chatId})`,
+          targetUid: user.uid,
+          targetEmail: user.email,
+          source: "zalo_bot",
+          metadata: { days },
+        }),
+      ]);
       await reply(
         [
           "✅ ĐÃ KÍCH HOẠT VIP THÀNH CÔNG!",
@@ -287,8 +313,78 @@ export async function POST(req: Request) {
         console.warn("[ZaloWebhook] revoke claim warning:", err),
       );
 
+      await logActivity({
+        type: "vip_revoked",
+        title: `Thu hồi VIP qua Zalo: ${user.displayName}`,
+        description: `Email: ${user.email}`,
+        actor: `Zalo (${chatId})`,
+        targetUid: user.uid,
+        targetEmail: user.email,
+        source: "zalo_bot",
+      });
+
       await reply(
         `🚫 Đã thu hồi VIP của tài khoản ${user.email} (${user.displayName}).`,
+      );
+      return NextResponse.json({ ok: true });
+    }
+
+    if (cmd === "/unlock") {
+      await adminDb
+        .collection("users")
+        .doc(user.uid)
+        .set(
+          {
+            status: "active",
+            lockReason: null,
+            devices: [],
+            lastViolationDevice: null,
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true },
+        );
+
+      await logActivity({
+        type: "device_reset",
+        title: `Mở khóa & reset thiết bị qua Zalo: ${user.displayName}`,
+        description: `Email: ${user.email}`,
+        actor: `Zalo (${chatId})`,
+        targetUid: user.uid,
+        targetEmail: user.email,
+        source: "zalo_bot",
+      });
+
+      await reply(
+        `🔓 Đã mở khóa tài khoản ${user.email} và reset danh sách thiết bị về 0/2! Khách có thể đăng nhập lại ngay.`,
+      );
+      return NextResponse.json({ ok: true });
+    }
+
+    if (cmd === "/resetdevice") {
+      await adminDb
+        .collection("users")
+        .doc(user.uid)
+        .set(
+          {
+            devices: [],
+            lastViolationDevice: null,
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true },
+        );
+
+      await logActivity({
+        type: "device_reset",
+        title: `Reset thiết bị qua Zalo: ${user.displayName}`,
+        description: `Email: ${user.email}`,
+        actor: `Zalo (${chatId})`,
+        targetUid: user.uid,
+        targetEmail: user.email,
+        source: "zalo_bot",
+      });
+
+      await reply(
+        `📱 Đã xóa toàn bộ thiết bị cũ của ${user.email}. Khách có thể đăng nhập lại tối đa 2 thiết bị mới.`,
       );
       return NextResponse.json({ ok: true });
     }

@@ -7,6 +7,8 @@ import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../providers/user_provider.dart';
 import '../../services/app_update_service.dart';
+import '../../services/device_guard_service.dart';
+import '../login/account_locked_screen.dart';
 import 'widgets/bookmarks_tab.dart';
 import 'widgets/history_tab.dart';
 import 'widgets/hvac_bottom_nav.dart';
@@ -26,6 +28,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   HomeTab _selectedTab = HomeTab.home;
   final Set<HomeTab> _visitedTabs = {HomeTab.home};
   final _searchFocusNode = FocusNode();
+  bool _deviceBlocked = false;
+  String? _lockMessage;
 
   @override
   void initState() {
@@ -33,8 +37,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         AppUpdateService.checkForUpdate(context);
+        _verifyDeviceLimit();
       }
     });
+  }
+
+  Future<void> _verifyDeviceLimit() async {
+    final res = await DeviceGuardService.verifyCurrentDevice();
+    if (!mounted) return;
+    if (!res.allowed) {
+      setState(() {
+        _deviceBlocked = true;
+        _lockMessage = res.message;
+      });
+    }
   }
 
   @override
@@ -72,6 +88,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final profile = ref.watch(userProfileProvider).value;
+    final isDisabled = profile?.status == 'disabled';
+    if (_deviceBlocked || isDisabled) {
+      return AccountLockedScreen(message: _lockMessage);
+    }
+
     return PopScope(
       canPop: _selectedTab == HomeTab.home,
       onPopInvokedWithResult: (didPop, _) {

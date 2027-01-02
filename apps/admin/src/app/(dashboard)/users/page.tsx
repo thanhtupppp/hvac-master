@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUsers } from "@/hooks";
-import { Users, Crown, UserX, Search, RefreshCw, ShieldOff, Shield } from "lucide-react";
+import { Users, Crown, UserX, Search, RefreshCw, ShieldOff, Shield, Smartphone } from "lucide-react";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 
@@ -68,6 +68,17 @@ export default function UsersPage() {
       } else {
         await updateUser(uid, { isPremium: true, premiumDays: vipDurationDays });
       }
+    } catch (err: any) {
+      alert("Lỗi: " + err.message);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleResetDevices = async (uid: string) => {
+    setActionLoading(uid + "_devices");
+    try {
+      await updateUser(uid, { resetDevices: true });
     } catch (err: any) {
       alert("Lỗi: " + err.message);
     } finally {
@@ -187,6 +198,7 @@ export default function UsersPage() {
                   <TableHead>Người dùng</TableHead>
                   <TableHead>Trạng thái</TableHead>
                   <TableHead>VIP</TableHead>
+                  <TableHead>Thiết bị</TableHead>
                   <TableHead>Hết hạn VIP</TableHead>
                   <TableHead>Ngày đăng ký</TableHead>
                   <TableHead className="text-right">Hành động</TableHead>
@@ -196,14 +208,14 @@ export default function UsersPage() {
                 {isLoading ? (
                   Array.from({ length: 6 }).map((_, i) => (
                     <TableRow key={i}>
-                      {Array.from({ length: 6 }).map((_, j) => (
+                      {Array.from({ length: 7 }).map((_, j) => (
                         <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
                       ))}
                     </TableRow>
                   ))
                 ) : users.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center text-muted-foreground py-10">
+                    <TableCell colSpan={7} className="text-center text-muted-foreground py-10">
                       Không có người dùng nào.
                     </TableCell>
                   </TableRow>
@@ -235,6 +247,17 @@ export default function UsersPage() {
                           <Badge variant="outline">Free</Badge>
                         )}
                       </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant="outline" className="text-xs">
+                            <Smartphone className="h-3 w-3 mr-1" />
+                            {Array.isArray((user as any).devices)
+                              ? (user as any).devices.length
+                              : 0}
+                            /{(user as any).maxDevices || 2}
+                          </Badge>
+                        </div>
+                      </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {user.isPremium ? formatDate(user.premiumExpiry) : "—"}
                       </TableCell>
@@ -256,6 +279,19 @@ export default function UsersPage() {
                               <><ShieldOff className="h-3 w-3 mr-1" />Thu hồi</>
                             ) : (
                               <><Crown className="h-3 w-3 mr-1" />Cấp VIP ({vipDurationDays === 3650 ? "Trọn đời" : `${vipDurationDays}d`})</>
+                            )}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={actionLoading === user.uid + "_devices"}
+                            onClick={() => handleResetDevices(user.uid)}
+                            title="Xóa danh sách thiết bị đã đăng nhập (cho phép đăng nhập 2 máy mới)"
+                          >
+                            {actionLoading === user.uid + "_devices" ? (
+                              <RefreshCw className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <><Smartphone className="h-3 w-3 mr-1" />Reset TB</>
                             )}
                           </Button>
                           <Button

@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/firebase-admin";
 import { adminDb } from "@/lib/firebase-admin";
 import { setPremiumClaim } from "@/lib/custom-claims";
 import { getZaloBotConfig, sendZaloBotMessage } from "@/lib/zalo-bot";
+import { logActivity, recordManualPayment } from "@/lib/activity-log";
 import { z } from "zod";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 
@@ -11,6 +12,7 @@ const updateUserSchema = z
     uid: z.string().min(1),
     isPremium: z.boolean().optional(),
     status: z.enum(["active", "disabled"]).optional(),
+    resetDevices: z.boolean().optional(),
     premiumDays: z.number().int().min(1).max(3650).optional(), // extend premium by N days
     // Optional: explicit override of premiumExpiry when granting VIP.
     // Required when isPremium === true (validated below in refinement).
@@ -229,6 +231,7 @@ export async function PATCH(req: Request) {
       uid,
       isPremium,
       status,
+      resetDevices,
       premiumDays,
       premiumExpiry,
       activeSubscriptionId,
@@ -238,7 +241,16 @@ export async function PATCH(req: Request) {
     };
 
     if (typeof isPremium === "boolean") update.isPremium = isPremium;
-    if (status) update.status = status;
+    if (status) {
+      update.status = status;
+      if (status === "active") {
+        update.lockReason = null;
+      }
+    }
+    if (resetDevices) {
+      update.devices = [];
+      update.lastViolationDevice = null;
+    }
 
     if (premiumDays !== undefined) {
       const expiry = new Date();
@@ -294,38 +306,107 @@ export async function PATCH(req: Request) {
       }
     });
 
-    // Notify Zalo Bot when Admin grants VIP (non-blocking)
-    if (update.isPremium === true) {
-      getZaloBotConfig()
-        .then(async (zaloCfg) => {
-          if (!zaloCfg.enabled || !zaloCfg.notifyVipGranted) return;
-          const userSnap = await adminDb.collection("users").doc(uid).get();
-          const u = userSnap.data() || {};
+    // Record payment & activity log + Notify Zalo Bot (non-blocking)
+    adminDb
+      .collection("users")
+      .doc(uid)
+      .get()
+      .then(async (userSnap) => {
+        const u = userSnap.data() || {};
+        const userEmail = (u.email as string) || uid;
+        const displayName = (u.displayName as string) || "—";
+
+        if (update.isPremium === true) {
           const expiryDate: Date | null =
             update.premiumExpiry?.toDate?.() ?? null;
-          const expiryText = expiryDate
-            ? expiryDate.toLocaleDateString("vi-VN", {
-                timeZone: "Asia/Ho_Chi_Minh",
-              })
-            : "Không giới hạn";
           const durationLabel =
             premiumDays === 3650
               ? "Trọn đời (10 năm)"
               : premiumDays
                 ? `${premiumDays} ngày`
                 : "Tùy chỉnh";
-          await sendZaloBotMessage({
-            text: [
-              "👑 ĐÃ KÍCH HOẠT VIP THÀNH CÔNG — 1FIX",
-              `👤 Khách: ${u.displayName || "—"}`,
-              `📧 Email: ${u.email || uid}`,
-              `⏳ Thời hạn: ${durationLabel}`,
-              `📅 Hết hạn: ${expiryText}`,
-            ].join("\n"),
+
+          await Promise.all([
+            recordManualPayment({
+              userId: uid,
+              userEmail,
+              orderId: `ADMIN_${Date.now()}`,
+              productId: `VIP ${durationLabel}`,
+              status: "active",
+              amount: 0,
+              expiryDate,
+              source: "admin_web",
+              note: `Admin duyệt trên Web (${durationLabel})`,
+            }),
+            logActivity({
+              type: "vip_granted",
+              title: `Cấp VIP (${durationLabel}) cho ${displayName}`,
+              description: `Email: ${userEmail}`,
+              actor: "Admin Web",
+              targetUid: uid,
+              targetEmail: userEmail,
+              source: "admin_web",
+              metadata: { premiumDays },
+            }),
+          ]);
+
+          const zaloCfg = await getZaloBotConfig();
+          if (zaloCfg.enabled && zaloCfg.notifyVipGranted) {
+            const expiryText = expiryDate
+              ? expiryDate.toLocaleDateString("vi-VN", {
+                  timeZone: "Asia/Ho_Chi_Minh",
+                })
+              : "Không giới hạn";
+            await sendZaloBotMessage({
+              text: [
+                "👑 ĐÃ KÍCH HOẠT VIP THÀNH CÔNG — 1FIX",
+                `👤 Khách: ${displayName}`,
+                `📧 Email: ${userEmail}`,
+                `⏳ Thời hạn: ${durationLabel}`,
+                `📅 Hết hạn: ${expiryText}`,
+              ].join("\n"),
+            });
+          }
+        } else if (isPremium === false) {
+          await logActivity({
+            type: "vip_revoked",
+            title: `Thu hồi VIP của ${displayName}`,
+            description: `Email: ${userEmail}`,
+            actor: "Admin Web",
+            targetUid: uid,
+            targetEmail: userEmail,
+            source: "admin_web",
           });
-        })
-        .catch((err) => console.warn("[API/Users] Zalo notify error:", err));
-    }
+        }
+
+        if (resetDevices) {
+          await logActivity({
+            type: "device_reset",
+            title: `Reset danh sách thiết bị của ${displayName}`,
+            description: `Email: ${userEmail} — Đã xóa thiết bị cũ để đăng nhập máy mới`,
+            actor: "Admin Web",
+            targetUid: uid,
+            targetEmail: userEmail,
+            source: "admin_web",
+          });
+        }
+
+        if (status) {
+          await logActivity({
+            type: "user_status",
+            title:
+              status === "disabled"
+                ? `Khóa tài khoản ${displayName}`
+                : `Mở khóa tài khoản ${displayName}`,
+            description: `Email: ${userEmail}`,
+            actor: "Admin Web",
+            targetUid: uid,
+            targetEmail: userEmail,
+            source: "admin_web",
+          });
+        }
+      })
+      .catch((err) => console.warn("[API/Users] Post-update log/notify error:", err));
 
     return NextResponse.json({ success: true, uid, update });
   } catch (error) {

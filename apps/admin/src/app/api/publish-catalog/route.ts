@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminDb, requireAdmin } from "@/lib/firebase-admin";
 import { uploadToR2 } from "@/lib/r2";
+import { logActivity } from "@/lib/activity-log";
 
 function toIsoString(value: unknown): string | null {
   if (!value) return null;
@@ -42,6 +43,9 @@ export async function POST(req: Request) {
       };
     });
 
+    // Anti-scrape Layer 1: catalog.json only exposes search index metadata.
+    // Full repair guides (causes/steps/notes/PDF/video) are served exclusively
+    // through the authenticated & rate-limited GET /api/articles/[id] endpoint.
     const articles = articlesSnap.docs
       .filter((doc) => {
         const status = doc.data()?.status;
@@ -52,25 +56,10 @@ export async function POST(req: Request) {
         return {
           id: doc.id,
           title_vi: typeof data.title_vi === "string" ? data.title_vi : "",
-          causes_vi:
-            typeof data.causes_vi === "string"
-              ? data.causes_vi
-              : typeof data.content_vi === "string"
-                ? data.content_vi
-                : "",
-          steps_vi: typeof data.steps_vi === "string" ? data.steps_vi : "",
-          notes_vi: typeof data.notes_vi === "string" ? data.notes_vi : "",
-          imageUrl: typeof data.imageUrl === "string" ? data.imageUrl : null,
-          pdfUrl: typeof data.pdfUrl === "string" ? data.pdfUrl : null,
-          videoUrl: typeof data.videoUrl === "string" ? data.videoUrl : null,
           category: typeof data.category === "string" ? data.category : "",
           brand: typeof data.brand === "string" ? data.brand : "",
           isPremium: Boolean(data.isPremium),
           viewCount: typeof data.viewCount === "number" ? data.viewCount : 0,
-          translations:
-            data.translations && typeof data.translations === "object"
-              ? data.translations
-              : {},
           createdAt: toIsoString(data.createdAt),
           updatedAt: toIsoString(data.updatedAt),
         };
@@ -89,6 +78,15 @@ export async function POST(req: Request) {
       body: JSON.stringify(payload),
       contentType: "application/json; charset=utf-8",
       cacheControl: "public, max-age=300",
+    });
+
+    await logActivity({
+      type: "cdn_sync",
+      title: `Đồng bộ catalog.json lên Cloudflare CDN`,
+      description: `${articles.length} bài viết, ${brands.length} hãng`,
+      actor: "Admin Web",
+      source: "admin_web",
+      metadata: { articleCount: articles.length, brandCount: brands.length },
     });
 
     return NextResponse.json({

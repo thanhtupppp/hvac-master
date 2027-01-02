@@ -5,10 +5,13 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:video_player/video_player.dart';
 import 'package:chewie/chewie.dart';
 import '../../core/routes/app_routes.dart';
+import '../../core/widgets/watermark_overlay.dart';
 import '../../models/article.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../providers/user_provider.dart';
+import '../../services/article_detail_service.dart';
+import '../login/account_locked_screen.dart';
 
 class GuideDetailScreen extends ConsumerStatefulWidget {
   final Article article;
@@ -20,6 +23,10 @@ class GuideDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
+  late Article _article;
+  bool _isLoadingDetail = false;
+  String? _detailError;
+  bool _accountLocked = false;
   bool _isBookmarked = false;
   VideoPlayerController? _videoPlayerController;
   ChewieController? _chewieController;
@@ -29,9 +36,58 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _article =
+        ArticleDetailService.getCached(widget.article.id) ?? widget.article;
     _initVideoPlayer();
     _incrementViewCount();
     _checkIfBookmarked();
+    if (_needsDetailFetch && !_isLocked) {
+      _loadFullArticle();
+    }
+  }
+
+  bool get _needsDetailFetch =>
+      _article.causesVi.isEmpty &&
+      _article.stepsVi.isEmpty &&
+      _article.notesVi.isEmpty;
+
+  Future<void> _loadFullArticle() async {
+    setState(() {
+      _isLoadingDetail = true;
+      _detailError = null;
+    });
+
+    final result = await ArticleDetailService.fetchDetail(_article.id);
+    if (!mounted) return;
+
+    switch (result.status) {
+      case ArticleDetailStatus.ok:
+        setState(() {
+          _article = result.article!;
+          _isLoadingDetail = false;
+        });
+        _initVideoPlayer();
+        break;
+      case ArticleDetailStatus.accountLocked:
+        setState(() {
+          _accountLocked = true;
+          _detailError = result.message;
+          _isLoadingDetail = false;
+        });
+        break;
+      case ArticleDetailStatus.vipRequired:
+        setState(() {
+          _isLoadingDetail = false;
+        });
+        break;
+      case ArticleDetailStatus.rateLimited:
+      case ArticleDetailStatus.error:
+        setState(() {
+          _detailError = result.message;
+          _isLoadingDetail = false;
+        });
+        break;
+    }
   }
 
   void _checkIfBookmarked() async {
@@ -42,7 +98,7 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
             .collection('users')
             .doc(user.uid)
             .collection('bookmarks')
-            .doc(widget.article.id)
+            .doc(_article.id)
             .get();
         if (docSnap.exists && mounted) {
           setState(() {
@@ -59,7 +115,7 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
     try {
       FirebaseFirestore.instance
           .collection('articles')
-          .doc(widget.article.id)
+          .doc(_article.id)
           .update({'views': FieldValue.increment(1)});
     } catch (e) {
       // Ignored if update fails or field doesn't exist
@@ -67,7 +123,7 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
   }
 
   bool get _isLocked {
-    if (!widget.article.isPremium) return false;
+    if (!_article.isPremium) return false;
     final userModel = ref.read(userProfileProvider).asData?.value;
     if (userModel == null) return true;
     if (userModel.status == 'disabled') return true;
@@ -82,11 +138,11 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
 
   void _initVideoPlayer() {
     if (_videoPlayerController != null) return;
-    if (widget.article.videoUrl != null &&
-        widget.article.videoUrl!.isNotEmpty &&
+    if (_article.videoUrl != null &&
+        _article.videoUrl!.isNotEmpty &&
         !_isLocked) {
       _videoPlayerController = VideoPlayerController.networkUrl(
-        Uri.parse(widget.article.videoUrl!),
+        Uri.parse(_article.videoUrl!),
       );
       _chewieController = ChewieController(
         videoPlayerController: _videoPlayerController!,
@@ -333,9 +389,9 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
 
   Widget _buildStructuredContent(String causes, String steps, String notes) {
     final hasVideo =
-        widget.article.videoUrl != null && widget.article.videoUrl!.isNotEmpty;
+        _article.videoUrl != null && _article.videoUrl!.isNotEmpty;
     final hasPdf =
-        widget.article.pdfUrl != null && widget.article.pdfUrl!.isNotEmpty;
+        _article.pdfUrl != null && _article.pdfUrl!.isNotEmpty;
 
     final hasInlinePdf =
         causes.contains('[') &&
@@ -478,8 +534,8 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
 
         // Bottom PDF fallback check for non-tabbed view
         if (tabCount == 1 &&
-            widget.article.pdfUrl != null &&
-            widget.article.pdfUrl!.isNotEmpty &&
+            _article.pdfUrl != null &&
+            _article.pdfUrl!.isNotEmpty &&
             !hasInlinePdf) ...[
           _buildPdfDocumentCard(context),
         ],
@@ -608,7 +664,7 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  widget.article.titleVi,
+                  _article.titleVi,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: Colors.white70, fontSize: 13),
@@ -640,8 +696,8 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                 context,
                 AppRoutes.pdfViewer,
                 arguments: {
-                  'pdfUrl': widget.article.pdfUrl!,
-                  'title': widget.article.titleVi,
+                  'pdfUrl': _article.pdfUrl!,
+                  'title': _article.titleVi,
                 },
               );
             },
@@ -1038,10 +1094,10 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                 minScale: 0.5,
                 maxScale: 6.0,
                 child:
-                    widget.article.imageUrl != null &&
-                        widget.article.imageUrl!.isNotEmpty
+                    _article.imageUrl != null &&
+                        _article.imageUrl!.isNotEmpty
                     ? Image.network(
-                        widget.article.imageUrl!,
+                        _article.imageUrl!,
                         fit: BoxFit.contain,
                         loadingBuilder: (context, child, loadingProgress) {
                           if (loadingProgress == null) return child;
@@ -1074,17 +1130,84 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_accountLocked) {
+      return AccountLockedScreen(message: _detailError);
+    }
+
+    if (_isLoadingDetail) {
+      return Scaffold(
+        backgroundColor: const Color(0xFF0A0F1D),
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF0A0F1D),
+          title: Text(
+            _article.titleVi,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 16),
+          ),
+        ),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_detailError != null && _needsDetailFetch) {
+      return Scaffold(
+        backgroundColor: const Color(0xFF0A0F1D),
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF0A0F1D),
+          title: Text(
+            _article.titleVi,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 16),
+          ),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.shield_outlined,
+                  size: 48,
+                  color: Colors.amber,
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  _detailError!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 14.5),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: _loadFullArticle,
+                  child: const Text('Thử lại'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final langCode = context.locale.languageCode;
-    final title = widget.article.getTitle(langCode);
-    final causes = widget.article.getCauses(langCode);
-    final steps = widget.article.getSteps(langCode);
-    final notes = widget.article.getNotes(langCode);
+    final title = _article.getTitle(langCode);
+    final causes = _article.getCauses(langCode);
+    final steps = _article.getSteps(langCode);
+    final notes = _article.getNotes(langCode);
     final previewText = causes.isNotEmpty
         ? causes
         : (steps.isNotEmpty ? steps : notes);
-    final categoryName = _getCategoryDisplayName(widget.article.category);
+    final categoryName = _getCategoryDisplayName(_article.category);
+    final currentUser = FirebaseAuth.instance.currentUser;
+    final watermarkText =
+        '1Fix • ${currentUser?.email ?? currentUser?.uid ?? ""}';
 
-    return Scaffold(
+    return WatermarkOverlay(
+      enabled: _article.isPremium && !_isLocked,
+      text: watermarkText,
+      child: Scaffold(
       backgroundColor: const Color(0xFF0A0F1D),
       body: NestedScrollView(
         headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
@@ -1131,15 +1254,15 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                           .collection('users')
                           .doc(user.uid)
                           .collection('bookmarks')
-                          .doc(widget.article.id);
+                          .doc(_article.id);
 
                       if (newBookmarkStatus) {
                         await docRef.set({
-                          'title_vi': widget.article.titleVi,
-                          'category': widget.article.category,
-                          'brand': widget.article.brand,
-                          'imageUrl': widget.article.imageUrl,
-                          'isPremium': widget.article.isPremium,
+                          'title_vi': _article.titleVi,
+                          'category': _article.category,
+                          'brand': _article.brand,
+                          'imageUrl': _article.imageUrl,
+                          'isPremium': _article.isPremium,
                           'savedAt': FieldValue.serverTimestamp(),
                         });
                       } else {
@@ -1218,12 +1341,12 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                       ),
                     ),
                     // Cloudinary Image as cover background with opacity blending
-                    if (widget.article.imageUrl != null &&
-                        widget.article.imageUrl!.isNotEmpty)
+                    if (_article.imageUrl != null &&
+                        _article.imageUrl!.isNotEmpty)
                       Opacity(
                         opacity: 0.25,
                         child: Image.network(
-                          widget.article.imageUrl!,
+                          _article.imageUrl!,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) =>
                               const SizedBox(),
@@ -1307,7 +1430,7 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    if (widget.article.isPremium) ...[
+                    if (_article.isPremium) ...[
                       const SizedBox(height: 12),
                       Align(
                         alignment: Alignment.centerLeft,
@@ -1348,7 +1471,7 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    widget.article.isPremium
+                    _article.isPremium
                         ? 'guideDetail.schematicTitlePremium'.tr()
                         : 'guideDetail.schematicTitle'.tr(),
                     style: const TextStyle(
@@ -1406,10 +1529,10 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                                 sigmaY: 5.0,
                               ),
                               child:
-                                  widget.article.imageUrl != null &&
-                                      widget.article.imageUrl!.isNotEmpty
+                                  _article.imageUrl != null &&
+                                      _article.imageUrl!.isNotEmpty
                                   ? Image.network(
-                                      widget.article.imageUrl!,
+                                      _article.imageUrl!,
                                       fit: BoxFit.cover,
                                       width: double.infinity,
                                       height: 250,
@@ -1458,10 +1581,10 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
                           minScale: 1.0,
                           maxScale: 4.0,
                           child:
-                              widget.article.imageUrl != null &&
-                                  widget.article.imageUrl!.isNotEmpty
+                              _article.imageUrl != null &&
+                                  _article.imageUrl!.isNotEmpty
                               ? Image.network(
-                                  widget.article.imageUrl!,
+                                  _article.imageUrl!,
                                   fit: BoxFit.contain,
                                   width: double.infinity,
                                   height: 250,
@@ -1645,6 +1768,7 @@ class _GuideDetailScreenState extends ConsumerState<GuideDetailScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

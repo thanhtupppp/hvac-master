@@ -30,7 +30,7 @@ export function usePayments({ filter = "all", search = "", limit = 100 }: UsePay
       });
       if (!res.ok) throw new Error("Không thể tải danh sách thanh toán.");
       const data = await res.json();
-      setPayments(data.payments || []);
+      setPayments(data.data || data.payments || []);
       setTotal(data.total || 0);
       if (data.stats) setStats(data.stats);
     } catch (err: any) {

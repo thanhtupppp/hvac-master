@@ -19,6 +19,7 @@ import {
   Users,
   CreditCard,
   Crown,
+  Activity,
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -32,6 +33,7 @@ const navItems = [
   { label: "Hãng", href: "/brands", icon: Building2 },
   { label: "Người dùng", href: "/users", icon: Users },
   { label: "Thanh toán", href: "/payments", icon: CreditCard },
+  { label: "Hoạt động", href: "/activity", icon: Activity },
   { label: "Gói VIP", href: "/plans", icon: Crown },
   { label: "Phát hành App", href: "/releases", icon: Smartphone },
 ];
