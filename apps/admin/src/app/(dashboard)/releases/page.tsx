@@ -39,6 +39,8 @@ export default function ReleasesPage() {
   const [loading, setLoading] = useState(true);
   const [savingRelease, setSavingRelease] = useState(false);
   const [publishingCatalog, setPublishingCatalog] = useState(false);
+  const [uploadingApk, setUploadingApk] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const [manifestUrl, setManifestUrl] = useState(
     "https://cdn.1fix.io.vn/releases/latest.json",
@@ -52,8 +54,8 @@ export default function ReleasesPage() {
   );
 
   // Form fields
-  const [latestVersion, setLatestVersion] = useState("1.0.0");
-  const [latestBuild, setLatestBuild] = useState("1");
+  const [latestVersion, setLatestVersion] = useState("1.0.1");
+  const [latestBuild, setLatestBuild] = useState("2");
   const [apkUrl, setApkUrl] = useState(
     "https://cdn.1fix.io.vn/releases/1fix-latest.apk",
   );
@@ -151,6 +153,92 @@ export default function ReleasesPage() {
       });
     } finally {
       setSavingRelease(false);
+    }
+  };
+
+  const handleApkFileSelect = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith(".apk")) {
+      setFeedback({
+        type: "error",
+        text: "Vui lòng chọn file cài đặt Android có đuôi .apk.",
+      });
+      return;
+    }
+
+    setUploadingApk(true);
+    setUploadProgress(0);
+    setFeedback(null);
+
+    try {
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) throw new Error("Vui lòng đăng nhập lại.");
+
+      const presignRes = await fetch("/api/releases/presign", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ filename: "1fix-latest.apk" }),
+      });
+      const presignData = await presignRes.json();
+      if (!presignRes.ok || !presignData.uploadUrl) {
+        throw new Error(presignData.error || "Không tạo được link upload R2.");
+      }
+
+      await new Promise<void>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("PUT", presignData.uploadUrl);
+        xhr.setRequestHeader(
+          "Content-Type",
+          "application/vnd.android.package-archive",
+        );
+        xhr.upload.onprogress = (evt) => {
+          if (evt.lengthComputable) {
+            setUploadProgress(Math.round((evt.loaded / evt.total) * 100));
+          }
+        };
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve();
+          } else {
+            reject(
+              new Error(
+                `R2 từ chối upload (HTTP ${xhr.status}). Kiểm tra CORS bucket hvac-media đã cho phép PUT từ https://admin.1fix.io.vn chưa.`,
+              ),
+            );
+          }
+        };
+        xhr.onerror = () => {
+          reject(
+            new Error(
+              "Lỗi mạng hoặc CORS khi upload thẳng lên Cloudflare R2. Hãy thêm https://admin.1fix.io.vn + method PUT vào R2 CORS Policy.",
+            ),
+          );
+        };
+        xhr.send(file);
+      });
+
+      setApkUrl(presignData.publicUrl);
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      setFeedback({
+        type: "success",
+        text: `Đã upload ${file.name} (${sizeMb} MB) lên ${presignData.publicUrl}! Bây giờ bạn bấm "Phát hành lên cdn.1fix.io.vn" bên dưới.`,
+      });
+    } catch (error: unknown) {
+      setFeedback({
+        type: "error",
+        text:
+          error instanceof Error ? error.message : "Upload APK lên R2 thất bại.",
+      });
+    } finally {
+      setUploadingApk(false);
     }
   };
 
@@ -344,7 +432,36 @@ export default function ReleasesPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="apkUrl">Đường dẫn tải APK (trên R2 CDN)</Label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="apkUrl">Đường dẫn tải APK (trên R2 CDN)</Label>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-primary/40 bg-primary/15 px-3.5 py-1.5 text-xs font-semibold text-[#38BDF8] hover:bg-primary/25 transition-colors">
+                  {uploadingApk ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <CloudUpload className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {uploadingApk
+                      ? `Đang tải lên R2 (${uploadProgress}%)...`
+                      : "Upload file .apk trực tiếp lên R2"}
+                  </span>
+                  <input
+                    type="file"
+                    accept=".apk,application/vnd.android.package-archive"
+                    className="hidden"
+                    disabled={uploadingApk || savingRelease}
+                    onChange={handleApkFileSelect}
+                  />
+                </label>
+              </div>
+              {uploadingApk && (
+                <div className="h-2 w-full overflow-hidden rounded-full bg-[#181A20] border border-border">
+                  <div
+                    className="h-full bg-[#38BDF8] transition-all duration-200"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              )}
               <Input
                 id="apkUrl"
                 type="url"
@@ -355,9 +472,9 @@ export default function ReleasesPage() {
                 className="bg-[#181A20] border-border"
               />
               <p className="text-xs text-muted-foreground">
-                Upload file APK đã build (`flutter build apk --release`) vào
-                Cloudflare R2 bucket <code>hvac-media</code> theo đường dẫn{" "}
-                <code>releases/1fix-latest.apk</code> trước khi bấm Phát hành.
+                Bấm <strong>Upload file .apk trực tiếp lên R2</strong> để đẩy
+                thẳng file APK (30–100MB+) lên <code>releases/1fix-latest.apk</code>{" "}
+                không qua giới hạn dung lượng Vercel, sau đó bấm Phát hành.
               </p>
             </div>
 

@@ -1,4 +1,5 @@
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export interface R2Config {
   accountId: string;
@@ -62,4 +63,31 @@ export async function uploadToR2(params: {
   );
 
   return `${config.publicUrl}/${normalizedKey}`;
+}
+
+export async function createR2PresignedPutUrl(params: {
+  key: string;
+  contentType: string;
+  cacheControl?: string;
+  expiresInSeconds?: number;
+}): Promise<{ uploadUrl: string; publicUrl: string; key: string }> {
+  const { client, config } = getR2Client();
+  const normalizedKey = params.key.replace(/^\/+/, "");
+
+  const command = new PutObjectCommand({
+    Bucket: config.bucketName,
+    Key: normalizedKey,
+    ContentType: params.contentType,
+    CacheControl: params.cacheControl ?? "public, max-age=300",
+  });
+
+  const uploadUrl = await getSignedUrl(client, command, {
+    expiresIn: params.expiresInSeconds ?? 900, // 15 minutes
+  });
+
+  return {
+    uploadUrl,
+    publicUrl: `${config.publicUrl}/${normalizedKey}`,
+    key: normalizedKey,
+  };
 }
