@@ -155,17 +155,35 @@ export async function POST(req: Request) {
         text,
       });
 
-    // Enforce Admin Chat ID whitelist
-    const allowedChatIds = parseChatIds(config.chatIds);
-    if (!allowedChatIds.includes(chatId)) {
+    const parts = rawText.split(/\s+/).filter(Boolean);
+    const cmd = parts[0].toLowerCase();
+
+    // Allow anyone to check their own Chat ID with /id or /myid (helpful during initial setup)
+    if (cmd === "/id" || cmd === "/myid") {
       await reply(
-        `⛔ Tài khoản này chưa được cấp quyền duyệt VIP.\n🆔 Chat ID của bạn: ${chatId}`,
+        [
+          "🆔 Chat ID Zalo của bạn là:",
+          chatId,
+          "",
+          "👉 Copy mã trên dán vào ô Chat ID trong https://admin.1fix.io.vn/plans rồi bấm Lưu cấu hình.",
+        ].join("\n"),
       );
       return NextResponse.json({ ok: true });
     }
 
-    const parts = rawText.split(/\s+/).filter(Boolean);
-    const cmd = parts[0].toLowerCase();
+    // Enforce Admin Chat ID whitelist
+    const allowedChatIds = parseChatIds(config.chatIds);
+    if (!allowedChatIds.includes(chatId)) {
+      await reply(
+        [
+          "⛔ Tài khoản này chưa được cấp quyền duyệt VIP.",
+          `🆔 Chat ID của bạn: ${chatId}`,
+          "👉 Dán mã này vào ô Chat ID trong Admin để cấp quyền.",
+        ].join("\n"),
+      );
+      return NextResponse.json({ ok: true });
+    }
+
     const target = parts[1];
     const extra = parts[2];
 

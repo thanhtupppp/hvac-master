@@ -244,17 +244,19 @@ export async function PATCH(req: Request) {
     const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ timeout: "3" }),
+      body: JSON.stringify({ timeout: "15" }),
     });
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data?.ok === false) {
+      const desc = String(data?.description || data?.message || "");
+      const isTimeout =
+        res.status === 408 || desc.toLowerCase().includes("timeout");
       return NextResponse.json(
         {
-          error:
-            data?.description ||
-            data?.message ||
-            `Zalo Bot API trả về HTTP ${res.status}`,
+          error: isTimeout
+            ? "Chưa nhận được tin nhắn mới trong 15 giây (Request timeout). Mẹo nhanh hơn: bấm 'Bật duyệt VIP qua Zalo' trước, rồi mở Zalo nhắn '/id' cho Bot — Bot sẽ tự nhắn lại đúng Chat ID của bạn!"
+            : desc || `Zalo Bot API trả về HTTP ${res.status}`,
         },
         { status: 400 },
       );
