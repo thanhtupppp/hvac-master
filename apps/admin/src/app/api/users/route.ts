@@ -141,7 +141,33 @@ export async function GET(req: Request) {
     const docs = snapshot.docs;
     const hasMore = docs.length > limit;
     const pageDocs = hasMore ? docs.slice(0, limit) : docs;
-    const users = pageDocs.map((doc) => ({ uid: doc.id, ...doc.data() }));
+    const toIso = (val: unknown): string | null => {
+      if (!val) return null;
+      if (typeof val === "string") return val;
+      if (val instanceof Date) return val.toISOString();
+      if (
+        typeof val === "object" &&
+        "toDate" in val &&
+        typeof (val as { toDate: () => Date }).toDate === "function"
+      ) {
+        return (val as { toDate: () => Date }).toDate().toISOString();
+      }
+      const rec = val as { _seconds?: number; seconds?: number };
+      const secs = rec._seconds ?? rec.seconds;
+      if (typeof secs === "number") return new Date(secs * 1000).toISOString();
+      return null;
+    };
+
+    const users = pageDocs.map((doc) => {
+      const data = doc.data();
+      return {
+        uid: doc.id,
+        ...data,
+        createdAt: toIso(data.createdAt),
+        updatedAt: toIso(data.updatedAt),
+        premiumExpiry: toIso(data.premiumExpiry),
+      };
+    });
 
     if (!paginated) {
       // Legacy shape: clients that don't pass pagination params still get a flat array.

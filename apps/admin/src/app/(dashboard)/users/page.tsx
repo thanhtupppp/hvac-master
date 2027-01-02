@@ -24,7 +24,19 @@ const tabs: { label: string; value: FilterType }[] = [
 function formatDate(timestamp: any) {
   if (!timestamp) return "—";
   try {
-    const date = timestamp?.toDate?.() || new Date(timestamp);
+    let date: Date;
+    if (typeof timestamp?.toDate === "function") {
+      date = timestamp.toDate();
+    } else if (
+      typeof timestamp === "object" &&
+      (typeof timestamp._seconds === "number" ||
+        typeof timestamp.seconds === "number")
+    ) {
+      date = new Date((timestamp._seconds ?? timestamp.seconds) * 1000);
+    } else {
+      date = new Date(timestamp);
+    }
+    if (Number.isNaN(date.getTime())) return "—";
     return format(date, "dd/MM/yyyy", { locale: vi });
   } catch {
     return "—";

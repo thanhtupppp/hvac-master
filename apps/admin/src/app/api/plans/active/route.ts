@@ -17,20 +17,26 @@ export async function GET() {
     const snap = await adminDb
       .collection("subscription_plans")
       .where("isActive", "==", true)
-      .orderBy("sortOrder", "asc")
       .get();
 
-    const plans = snap.docs.map((d) => {
-      const data = d.data();
-      // Strip admin-only fields
-      const { internalNote, ...publicData } = data as any;
-      return { id: d.id, ...publicData };
-    });
+    const plans = snap.docs
+      .map((d) => {
+        const data = d.data();
+        // Strip admin-only fields
+        const { internalNote, ...publicData } = data as Record<string, unknown>;
+        return { id: d.id, ...publicData };
+      })
+      .sort(
+        (a, b) =>
+          (Number((a as { sortOrder?: number }).sortOrder) || 0) -
+          (Number((b as { sortOrder?: number }).sortOrder) || 0),
+      );
 
     return NextResponse.json(
       { plans },
       {
         headers: {
+          "Access-Control-Allow-Origin": "*",
           // Mobile clients can cache for 5 minutes; CDN may cache longer.
           "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
         },
